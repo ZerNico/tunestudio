@@ -159,8 +159,10 @@ function check(id: string, license: string | null | undefined, text: string | nu
 
 /** The folder of the installed package `file` belongs to; null for the app's own and the workspace's files. */
 export function packageDirOf(file: string): string | null {
-  if (!file.split(path.sep).includes("node_modules")) return null;
-  let dir = path.dirname(file);
+  // Bundler module ids use forward slashes on Windows too.
+  const normalized = path.normalize(file);
+  if (!normalized.split(path.sep).includes("node_modules")) return null;
+  let dir = path.dirname(normalized);
   while (dir !== path.dirname(dir)) {
     const manifest = path.join(dir, "package.json");
     if (fs.existsSync(manifest)) {
