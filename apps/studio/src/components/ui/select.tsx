@@ -1,36 +1,33 @@
-import { Select as SelectPrimitive } from "base-ui-solid/select";
+import * as SelectPrimitive from "@ui-sdk/solid/select";
 import { cva, type VariantProps } from "class-variance-authority";
-import { omit } from "solid-js";
+import { omit, type ComponentProps } from "solid-js";
 import CheckIcon from "~icons/lucide/check";
 import ChevronDownIcon from "~icons/lucide/chevron-down";
-import ChevronUpIcon from "~icons/lucide/chevron-up";
 
 import { cn, stateClass } from "~/lib/utils";
 
 import { menuLabelClass, menuPopupClass, menuSeparatorClass } from "./menu-classes";
 
 /**
- * shadcn/ui Select (Base UI variant) on base-ui-solid. The trigger gains studio variants:
- * `default` is a bordered field (inspector), `ghost` a filled borderless chip (tool bars).
+ * shadcn/ui Select on ui-sdk's Select. The value is `null` while nothing is selected; pass `items` so the trigger
+ * knows each value's label before the list opens. The trigger gains studio variants: `default` is a bordered field
+ * (inspector), `ghost` a filled borderless chip (tool bars).
  */
-export const Select = SelectPrimitive.Root;
+export const Select = SelectPrimitive.Select;
 
-export function SelectGroup(props: SelectPrimitive.Group.Props) {
+/** A group of items, named by a `SelectLabel`. */
+export function SelectGroup(props: ComponentProps<typeof SelectPrimitive.SelectGroup>) {
   const rest = omit(props, "class");
   return (
-    <SelectPrimitive.Group
-      data-slot="select-group"
-      class={(state) => cn("scroll-my-1 p-1", stateClass(props.class, state))}
-      {...rest}
-    />
+    <SelectPrimitive.SelectGroup class={(state) => cn("scroll-my-1 p-1", stateClass(props.class, state))} {...rest} />
   );
 }
 
-export function SelectValue(props: SelectPrimitive.Value.Props) {
+/** The selected item's label, or the placeholder; children may be a function of its state (`value`, `label`). */
+export function SelectValue(props: ComponentProps<typeof SelectPrimitive.SelectValue>) {
   const rest = omit(props, "class");
   return (
-    <SelectPrimitive.Value
-      data-slot="select-value"
+    <SelectPrimitive.SelectValue
       class={(state) => cn("flex flex-1 truncate text-left", stateClass(props.class, state))}
       {...rest}
     />
@@ -42,8 +39,8 @@ export const selectTriggerVariants = cva(
   {
     variants: {
       variant: {
-        default: "border-input bg-field hover:border-slate-36 data-popup-open:border-lime-59",
-        ghost: "border-transparent bg-muted hover:border-sage-28-2 data-popup-open:border-slate-36",
+        default: "border-input bg-field hover:border-slate-36 data-open:border-lime-59",
+        ghost: "border-transparent bg-muted hover:border-sage-28-2 data-open:border-slate-36",
       },
       size: {
         default: "h-7 pr-1.5 pl-2 text-[11px]",
@@ -55,147 +52,92 @@ export const selectTriggerVariants = cva(
   },
 );
 
-export type SelectTriggerProps = SelectPrimitive.Trigger.Props & VariantProps<typeof selectTriggerVariants>;
+export type SelectTriggerProps = ComponentProps<typeof SelectPrimitive.SelectTrigger> &
+  VariantProps<typeof selectTriggerVariants>;
 
+/** The button that opens the list, with a chevron. */
 export function SelectTrigger(props: SelectTriggerProps) {
   const rest = omit(props, "class", "children", "variant", "size");
   return (
-    <SelectPrimitive.Trigger
-      data-slot="select-trigger"
+    <SelectPrimitive.SelectTrigger
       data-size={props.size ?? "default"}
       class={(state) =>
         cn(selectTriggerVariants({ variant: props.variant, size: props.size }), stateClass(props.class, state))
       }
       {...rest}
     >
-      {props.children}
-      <SelectPrimitive.Icon class="flex text-muted-foreground">
+      {props.children as never}
+      <span aria-hidden="true" class="flex text-muted-foreground">
         <ChevronDownIcon class="pointer-events-none" />
-      </SelectPrimitive.Icon>
-    </SelectPrimitive.Trigger>
+      </span>
+    </SelectPrimitive.SelectTrigger>
   );
 }
 
-export type SelectContentProps = SelectPrimitive.Popup.Props &
-  Pick<SelectPrimitive.Positioner.Props, "align" | "alignOffset" | "side" | "sideOffset" | "alignItemWithTrigger">;
+export type SelectContentProps = ComponentProps<typeof SelectPrimitive.SelectContent>;
 
+/**
+ * The list's popup. By default the selected item sits over the trigger (`alignItemWithTrigger`); otherwise it opens
+ * below, centred. It scrolls when taller than the room it has.
+ */
 export function SelectContent(props: SelectContentProps) {
-  const rest = omit(props, "class", "children", "side", "sideOffset", "align", "alignOffset", "alignItemWithTrigger");
+  const rest = omit(props, "class", "side", "sideOffset", "align", "alignOffset", "alignItemWithTrigger");
   return (
-    <SelectPrimitive.Portal>
-      <SelectPrimitive.Positioner
-        side={props.side ?? "bottom"}
-        sideOffset={props.sideOffset ?? 4}
-        align={props.align ?? "center"}
-        alignOffset={props.alignOffset ?? 0}
-        alignItemWithTrigger={props.alignItemWithTrigger ?? true}
-        class="isolate z-[110]"
-      >
-        <SelectPrimitive.Popup
-          data-slot="select-content"
-          data-align-trigger={String(props.alignItemWithTrigger ?? true)}
-          class={(state) =>
-            cn(
-              menuPopupClass,
-              "relative isolate w-(--anchor-width) min-w-24 p-0 data-[align-trigger=true]:animate-none",
-              stateClass(props.class, state),
-            )
-          }
-          {...rest}
-        >
-          <SelectScrollUpButton />
-          <SelectPrimitive.List class="p-1">{props.children}</SelectPrimitive.List>
-          <SelectScrollDownButton />
-        </SelectPrimitive.Popup>
-      </SelectPrimitive.Positioner>
-    </SelectPrimitive.Portal>
-  );
-}
-
-export function SelectLabel(props: SelectPrimitive.GroupLabel.Props) {
-  const rest = omit(props, "class");
-  return (
-    <SelectPrimitive.GroupLabel
-      data-slot="select-label"
-      class={(state) => cn(menuLabelClass, stateClass(props.class, state))}
+    <SelectPrimitive.SelectContent
+      side={props.side ?? "bottom"}
+      sideOffset={props.sideOffset ?? 4}
+      align={props.align ?? "center"}
+      alignOffset={props.alignOffset ?? 0}
+      alignItemWithTrigger={props.alignItemWithTrigger ?? true}
+      data-align-trigger={String(props.alignItemWithTrigger ?? true)}
+      class={(state) =>
+        cn(
+          menuPopupClass,
+          "relative isolate w-(--anchor-width) min-w-24 data-[align-trigger=true]:animate-none",
+          stateClass(props.class, state),
+        )
+      }
       {...rest}
     />
   );
 }
 
-export function SelectItem(props: SelectPrimitive.Item.Props) {
-  const rest = omit(props, "class", "children");
+/** A group's heading. */
+export function SelectLabel(props: ComponentProps<typeof SelectPrimitive.SelectGroupLabel>) {
+  const rest = omit(props, "class");
   return (
-    <SelectPrimitive.Item
-      data-slot="select-item"
-      class={(state) =>
-        cn(
-          "relative flex w-full cursor-default items-center gap-2 rounded-md py-[5px] pr-7 pl-2 text-[11px] outline-hidden select-none data-highlighted:bg-sage-23 data-highlighted:text-white data-selected:text-primary-text data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
-          stateClass(props.class, state),
-        )
-      }
-      {...rest}
-    >
-      <SelectPrimitive.ItemText class="flex flex-1 shrink-0 gap-2 whitespace-nowrap">
-        {props.children}
-      </SelectPrimitive.ItemText>
-      <SelectPrimitive.ItemIndicator
-        render={(p) => (
-          <span
-            {...p}
-            class="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center text-primary"
-          />
-        )}
-      >
-        <CheckIcon />
-      </SelectPrimitive.ItemIndicator>
-    </SelectPrimitive.Item>
+    <SelectPrimitive.SelectGroupLabel class={(state) => cn(menuLabelClass, stateClass(props.class, state))} {...rest} />
   );
 }
 
-export function SelectSeparator(props: SelectPrimitive.Separator.Props) {
+/** An option, with a check while it's selected. */
+export function SelectItem<T = string>(props: ComponentProps<typeof SelectPrimitive.SelectItem<T>>) {
+  const rest = omit(props, "class", "children");
+  return (
+    <SelectPrimitive.SelectItem<T>
+      class={(state) =>
+        cn(
+          "relative flex w-full cursor-default items-center gap-2 rounded-md py-[5px] pr-7 pl-2 text-[11px] outline-hidden select-none data-highlighted:bg-sage-23 data-highlighted:text-white data-[selected]:text-primary-text data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+          stateClass(props.class, state),
+        )
+      }
+      {...(rest as ComponentProps<typeof SelectPrimitive.SelectItem<T>>)}
+    >
+      <span class="flex flex-1 shrink-0 gap-2 whitespace-nowrap">{props.children as never}</span>
+      <SelectPrimitive.SelectItemIndicator class="pointer-events-none absolute right-2 flex size-3.5 items-center justify-center text-primary">
+        <CheckIcon />
+      </SelectPrimitive.SelectItemIndicator>
+    </SelectPrimitive.SelectItem>
+  );
+}
+
+/** A line between items or groups. */
+export function SelectSeparator(props: ComponentProps<typeof SelectPrimitive.SelectSeparator>) {
   const rest = omit(props, "class");
   return (
-    <SelectPrimitive.Separator
-      data-slot="select-separator"
+    <SelectPrimitive.SelectSeparator
       class={(state) => cn("pointer-events-none", menuSeparatorClass, stateClass(props.class, state))}
       {...rest}
     />
-  );
-}
-
-export function SelectScrollUpButton(props: SelectPrimitive.ScrollUpArrow.Props) {
-  const rest = omit(props, "class");
-  return (
-    <SelectPrimitive.ScrollUpArrow
-      data-slot="select-scroll-up-button"
-      class={(state) =>
-        cn(
-          "top-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1",
-          stateClass(props.class, state),
-        )
-      }
-      {...rest}
-    >
-      <ChevronUpIcon class="size-3.5" />
-    </SelectPrimitive.ScrollUpArrow>
-  );
-}
-
-export function SelectScrollDownButton(props: SelectPrimitive.ScrollDownArrow.Props) {
-  const rest = omit(props, "class");
-  return (
-    <SelectPrimitive.ScrollDownArrow
-      data-slot="select-scroll-down-button"
-      class={(state) =>
-        cn(
-          "bottom-0 z-10 flex w-full cursor-default items-center justify-center bg-popover py-1",
-          stateClass(props.class, state),
-        )
-      }
-      {...rest}
-    >
-      <ChevronDownIcon class="size-3.5" />
-    </SelectPrimitive.ScrollDownArrow>
   );
 }

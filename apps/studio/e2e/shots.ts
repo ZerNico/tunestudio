@@ -259,8 +259,8 @@ try {
   await resize(studio, 960, 640);
   await shot(studio, "12-project-min-960x640");
 
-  // Dev builds of Solid 2 print reactivity diagnostics as warnings (base-ui-solid triggers a
-  // few, see AGENTS.md); only errors fail the run.
+  // Dev builds of Solid 2 print reactivity diagnostics as warnings (a dependency may trigger a
+  // few); only errors fail the run.
   for (const problem of studio.problems) console.log(problem.split("\n")[0]);
   if (studio.problems.some((problem) => !problem.startsWith("warning:"))) process.exitCode = 1;
 } finally {

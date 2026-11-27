@@ -22,5 +22,7 @@ export default defineConfig({
     host: "localhost",
     watch: { ignored: ["**/electron/**", "**/dist-electron/**", "**/e2e/**", "**/release/**"] },
   },
+  // Pre-bundling would give the app a second copy of the core apart from the one @ui-sdk/solid loads.
+  optimizeDeps: { exclude: ["@ui-sdk/core"] },
   build: { target: "esnext" },
 });

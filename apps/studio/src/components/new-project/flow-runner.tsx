@@ -134,7 +134,7 @@ export function FlowView(props: {
         </Show>
         <DialogClose
           disabled={props.flow.locked()}
-          render={(closeProps: JSX.HTMLAttributes<HTMLButtonElement>) => <Button variant="outline" {...closeProps} />}
+          render={(closeProps) => <Button variant="outline" {...closeProps} />}
         >
           Cancel
         </DialogClose>

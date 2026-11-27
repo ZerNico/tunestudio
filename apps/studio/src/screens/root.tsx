@@ -48,7 +48,7 @@ export default function RootScreen() {
     });
   }
   // Release builds have no browser context menu outside text fields; the app's own menus
-  // (Base UI ContextMenu) call preventDefault themselves, so this only blocks the rest.
+  // (ui-sdk context menus) call preventDefault themselves, so this only blocks the rest.
   if (import.meta.env.PROD) {
     onSettled(() => {
       window.addEventListener("contextmenu", blockContextMenu);

@@ -238,7 +238,7 @@ export function SongDetailsDialog(props: {
                         data-testid="lyrics-toggle"
                       >
                         <span class="flex items-center gap-1.5 eyebrow">
-                          <ChevronRightIcon class="size-3 transition-transform group-data-panel-open:rotate-90" />
+                          <ChevronRightIcon class="size-3 transition-transform group-data-open:rotate-90" />
                           Lyrics ({lines().length} lines)
                         </span>
                       </button>

@@ -1,14 +1,13 @@
-import { Switch as SwitchPrimitive } from "base-ui-solid/switch";
-import { omit } from "solid-js";
+import { Switch as SwitchPrimitive, SwitchThumb } from "@ui-sdk/solid/switch";
+import { omit, type ComponentProps } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
-/** shadcn/ui Switch (Base UI variant) on base-ui-solid. */
-export function Switch(props: SwitchPrimitive.Root.Props & { size?: "sm" | "default" }) {
+/** shadcn/ui Switch on ui-sdk. */
+export function Switch(props: ComponentProps<typeof SwitchPrimitive> & { size?: "sm" | "default" }) {
   const rest = omit(props, "class", "size");
   return (
-    <SwitchPrimitive.Root
-      data-slot="switch"
+    <SwitchPrimitive
       data-size={props.size ?? "default"}
       class={(state) =>
         cn(
@@ -18,10 +17,7 @@ export function Switch(props: SwitchPrimitive.Root.Props & { size?: "sm" | "defa
       }
       {...rest}
     >
-      <SwitchPrimitive.Thumb
-        data-slot="switch-thumb"
-        class="pointer-events-none block rounded-full ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] data-checked:bg-primary-foreground data-unchecked:translate-x-0 data-unchecked:bg-foreground"
-      />
-    </SwitchPrimitive.Root>
+      <SwitchThumb class="pointer-events-none block rounded-full ring-0 transition-transform group-data-[size=default]/switch:size-4 group-data-[size=sm]/switch:size-3 data-checked:translate-x-[calc(100%-2px)] data-checked:bg-primary-foreground data-unchecked:translate-x-0 data-unchecked:bg-foreground" />
+    </SwitchPrimitive>
   );
 }

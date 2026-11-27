@@ -184,6 +184,6 @@ describe("Transport", () => {
     fireEvent.click(screen.getByTestId("tones"));
     flush();
     expect(onTones).toHaveBeenLastCalledWith(true);
-    expect(screen.getByLabelText("Tones volume")).toHaveAttribute("aria-valuenow", "1");
+    expect(screen.getByLabelText("Tones volume")).toHaveValue("1");
   });
 });

@@ -1,12 +1,19 @@
-import { Collapsible as CollapsiblePrimitive } from "base-ui-solid/collapsible";
+import {
+  Collapsible as CollapsiblePrimitive,
+  CollapsiblePanel,
+  CollapsibleTrigger as CollapsibleTriggerPrimitive,
+} from "@ui-sdk/solid/collapsible";
+import type { ComponentProps } from "solid-js";
 
-/** shadcn/ui Collapsible (Base UI variant) on base-ui-solid. */
-export function Collapsible(props: CollapsiblePrimitive.Root.Props) {
-  return <CollapsiblePrimitive.Root data-slot="collapsible" {...props} />;
+/** shadcn/ui Collapsible on ui-sdk. Style open state with `data-open` / `data-closed` (also on the trigger). */
+export function Collapsible(props: ComponentProps<typeof CollapsiblePrimitive>) {
+  return <CollapsiblePrimitive {...props} />;
 }
-export function CollapsibleTrigger(props: CollapsiblePrimitive.Trigger.Props) {
-  return <CollapsiblePrimitive.Trigger data-slot="collapsible-trigger" {...props} />;
+/** The button that shows and hides the panel. */
+export function CollapsibleTrigger(props: ComponentProps<typeof CollapsibleTriggerPrimitive>) {
+  return <CollapsibleTriggerPrimitive {...props} />;
 }
-export function CollapsibleContent(props: CollapsiblePrimitive.Panel.Props) {
-  return <CollapsiblePrimitive.Panel data-slot="collapsible-content" {...props} />;
+/** The content that shows while open (ui-sdk's CollapsiblePanel). */
+export function CollapsibleContent(props: ComponentProps<typeof CollapsiblePanel>) {
+  return <CollapsiblePanel {...props} />;
 }

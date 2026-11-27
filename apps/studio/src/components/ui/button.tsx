@@ -1,15 +1,15 @@
-import { Button as ButtonPrimitive } from "base-ui-solid/button";
+import { Button as ButtonPrimitive } from "@ui-sdk/solid/button";
 import { cva, type VariantProps } from "class-variance-authority";
-import { omit } from "solid-js";
+import { omit, type ComponentProps } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
 /**
- * shadcn/ui Button (Base UI variant, base-nova), ported to base-ui-solid and tuned to the
- * studio's compact density: 11px labels, 34px default height, lime primary.
+ * shadcn/ui Button (base-nova) on ui-sdk, tuned to the studio's compact
+ * density: 11px labels, 34px default height, lime primary.
  */
 export const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-[11px] font-semibold whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-100 select-none disabled:pointer-events-none disabled:opacity-35 aria-invalid:border-destructive [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-[11px] font-semibold whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-100 select-none disabled:pointer-events-none disabled:opacity-35 aria-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-35 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -50,13 +50,13 @@ export const buttonVariants = cva(
   },
 );
 
-export type ButtonProps = ButtonPrimitive.Props & VariantProps<typeof buttonVariants>;
+export type ButtonProps = ComponentProps<typeof ButtonPrimitive> & VariantProps<typeof buttonVariants>;
 
+/** A ui-sdk Button with the studio's variants. Also works as another part's `render` target. */
 export function Button(props: ButtonProps) {
   const rest = omit(props, "class", "variant", "size");
   return (
     <ButtonPrimitive
-      data-slot="button"
       class={(state) =>
         cn(buttonVariants({ variant: props.variant, size: props.size }), stateClass(props.class, state))
       }

@@ -20,9 +20,9 @@ describe("Slider", () => {
     setValue(20);
     flush();
     expect(screen.getByLabelText("Volume")).toBe(thumb);
-    expect(thumb).toHaveAttribute("aria-valuenow", "20");
+    expect(thumb).toHaveValue("20");
     fireEvent.keyDown(thumb, { key: "ArrowLeft" });
     flush();
-    expect(thumb).toHaveAttribute("aria-valuenow", "19");
+    expect(thumb).toHaveValue("19");
   });
 });

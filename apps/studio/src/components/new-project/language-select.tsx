@@ -22,7 +22,7 @@ export function LanguageSelect(props: {
     >
       <SelectTrigger size="sm" aria-label="Language of the song" data-testid="song-language">
         <SelectValue>
-          {(value: () => unknown) => <>{value() === UNKNOWN ? "Don't know" : languageName(String(value()))}</>}
+          {(state) => <>{state.value === UNKNOWN ? "Don't know" : languageName(String(state.value))}</>}
         </SelectValue>
       </SelectTrigger>
       <SelectContent class="min-w-40">

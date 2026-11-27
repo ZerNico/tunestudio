@@ -165,22 +165,38 @@ export function SingerSwitch(props: {
               {/* Renaming: the name field keeps the focus the menu would give back to the chip. */}
               <ContextMenuContent
                 class="min-w-[180px]"
-                finalFocus={() => renaming() === null}
+                finalFocus={renaming() === null ? "trigger" : "none"}
                 data-testid="singer-menu"
               >
                 <Show
                   when={props.singers.some((item) => props.isHidden(item.index))}
                   fallback={
-                    <ContextMenuItem onClick={() => props.onSolo(singer().index)}>
+                    <ContextMenuItem
+                      onSelect={() => {
+                        props.onSolo(singer().index);
+                      }}
+                    >
                       Show only {singerLabel(singer())}
                     </ContextMenuItem>
                   }
                 >
-                  <ContextMenuItem onClick={() => props.onShowAll()}>Show both</ContextMenuItem>
+                  <ContextMenuItem
+                    onSelect={() => {
+                      props.onShowAll();
+                    }}
+                  >
+                    Show both
+                  </ContextMenuItem>
                 </Show>
-                <ContextMenuItem onClick={() => setRenaming(singer().id)}>Rename</ContextMenuItem>
+                <ContextMenuItem onSelect={() => setRenaming(singer().id)}>Rename</ContextMenuItem>
                 <ContextMenuSeparator />
-                <ContextMenuItem variant="destructive" disabled={props.busy} onClick={() => remove(singer())}>
+                <ContextMenuItem
+                  variant="destructive"
+                  disabled={props.busy}
+                  onSelect={() => {
+                    remove(singer());
+                  }}
+                >
                   Remove {singerLabel(singer())}
                 </ContextMenuItem>
               </ContextMenuContent>

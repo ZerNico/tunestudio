@@ -1,12 +1,12 @@
-import { Toggle as TogglePrimitive } from "base-ui-solid/toggle";
+import { Toggle as TogglePrimitive } from "@ui-sdk/solid/toggle";
 import { cva, type VariantProps } from "class-variance-authority";
-import { omit } from "solid-js";
+import { omit, type ComponentProps } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
-/** shadcn/ui Toggle (Base UI variant) on base-ui-solid. Pressed state uses the lime tint. */
+/** shadcn/ui Toggle on ui-sdk. Pressed state uses the lime tint. */
 export const toggleVariants = cva(
-  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg border border-transparent whitespace-nowrap transition-[background-color,color,border-color] duration-100 select-none hover:bg-accent hover:text-accent-foreground disabled:pointer-events-none disabled:opacity-35 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/toggle inline-flex items-center justify-center gap-1 rounded-lg border border-transparent whitespace-nowrap transition-[background-color,color,border-color] duration-100 select-none hover:bg-accent hover:text-accent-foreground data-disabled:pointer-events-none data-disabled:opacity-35 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {
@@ -33,13 +33,13 @@ export const toggleVariants = cva(
   },
 );
 
-export type ToggleProps = TogglePrimitive.Props & VariantProps<typeof toggleVariants>;
+export type ToggleProps = ComponentProps<typeof TogglePrimitive> & VariantProps<typeof toggleVariants>;
 
+/** A ui-sdk Toggle with the studio's variants; `ToggleGroupItem` is the same toggle inside a group. */
 export function Toggle(props: ToggleProps) {
   const rest = omit(props, "class", "variant", "size");
   return (
     <TogglePrimitive
-      data-slot="toggle"
       class={(state) =>
         cn(toggleVariants({ variant: props.variant, size: props.size }), stateClass(props.class, state))
       }

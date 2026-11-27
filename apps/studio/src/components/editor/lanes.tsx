@@ -245,7 +245,7 @@ export function BreakLane(props: {
       <ContextMenuTrigger
         class="contents"
         onContextMenu={(event) => {
-          if (pressed === null) event.preventBaseUIHandler();
+          if (pressed === null) event.preventDefault();
           else setMenuLine(pressed);
           pressed = null;
         }}
@@ -282,10 +282,21 @@ export function BreakLane(props: {
         </Lane>
       </ContextMenuTrigger>
       <ContextMenuContent class="min-w-[180px]" data-testid="break-menu">
-        <ContextMenuItem disabled={menuItem()?.auto ?? true} onClick={() => props.onResetTiming(menuItem()!)}>
+        <ContextMenuItem
+          disabled={menuItem()?.auto ?? true}
+          onSelect={() => {
+            props.onResetTiming(menuItem()!);
+          }}
+        >
           Reset timing
         </ContextMenuItem>
-        <ContextMenuItem variant="destructive" disabled={!menuItem()} onClick={() => props.onDoubleClick(menuItem()!)}>
+        <ContextMenuItem
+          variant="destructive"
+          disabled={!menuItem()}
+          onSelect={() => {
+            props.onDoubleClick(menuItem()!);
+          }}
+        >
           Remove line break
         </ContextMenuItem>
       </ContextMenuContent>

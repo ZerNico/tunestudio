@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { createMemo } from "solid-js";
 
 import { Button } from "~/components/ui/button";
@@ -45,11 +44,7 @@ export function ReplaceExportDialog(props: {
           </p>
         </DialogBody>
         <DialogFooter>
-          <DialogClose
-            render={(closeProps: JSX.HTMLAttributes<HTMLButtonElement>) => <Button variant="outline" {...closeProps} />}
-          >
-            Cancel
-          </DialogClose>
+          <DialogClose render={(closeProps) => <Button variant="outline" {...closeProps} />}>Cancel</DialogClose>
           <Button
             variant="destructive"
             onClick={() => {

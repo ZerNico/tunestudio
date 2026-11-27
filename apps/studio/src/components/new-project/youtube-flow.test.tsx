@@ -387,13 +387,13 @@ describe("lyrics stage and saving", () => {
     expect(await screen.findByTestId("chart-choice-hint")).toHaveTextContent(
       "Choose the language the song is sung in first.",
     );
-    expect(screen.getByRole("button", { name: "Make the chart now" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Make the chart now" })).toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByRole("combobox", { name: "Language of the song" }));
     await user.click(await screen.findByRole("option", { name: "French" }));
     expect(screen.getByTestId("chart-choice-hint")).toHaveTextContent(
       "Charts in French are new: expect to fix more syllables and timing than in English or German.",
     );
-    expect(screen.getByRole("button", { name: "Make the chart now" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Make the chart now" })).not.toHaveAttribute("aria-disabled", "true");
     await user.click(screen.getByTestId("flow-next"));
     await user.click(await screen.findByTestId("flow-next"));
     await vi.waitFor(() => expect(onOpened).toHaveBeenCalled());
@@ -467,7 +467,7 @@ describe("lyrics stage and saving", () => {
     // Listening waits until asked; nothing else does.
     const listen = await screen.findByRole("button", { name: "Listen to the song" });
     expect(screen.getByRole("button", { name: "Heard in the song" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Found online" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Found online" })).toHaveAttribute("aria-disabled", "true");
     expect(screen.getByText(/The first time, it downloads what it needs for that \(547 MB\)\./)).toBeInTheDocument();
     expect(native.drafts.listen).not.toHaveBeenCalled();
     expect(screen.getByTestId("flow-next")).toBeEnabled();

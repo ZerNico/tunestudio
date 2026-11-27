@@ -1,14 +1,13 @@
-import { Separator as SeparatorPrimitive } from "base-ui-solid/separator";
-import { omit } from "solid-js";
+import { Separator as SeparatorPrimitive } from "@ui-sdk/solid/separator";
+import { omit, type ComponentProps } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
-/** shadcn/ui Separator (Base UI variant) on base-ui-solid. */
-export function Separator(props: SeparatorPrimitive.Props) {
+/** shadcn/ui Separator on ui-sdk. */
+export function Separator(props: ComponentProps<typeof SeparatorPrimitive>) {
   const rest = omit(props, "class", "orientation");
   return (
     <SeparatorPrimitive
-      data-slot="separator"
       orientation={props.orientation ?? "horizontal"}
       class={(state) =>
         cn(

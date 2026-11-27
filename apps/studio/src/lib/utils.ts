@@ -7,7 +7,7 @@ export function cn(...inputs: ClassValue[]) {
 }
 
 /**
- * Resolves a Base UI `class` prop (a class value or a function of the component state) so the
+ * Resolves a ui-sdk `class` prop (a class value or a function of the component state) so the
  * shadcn-style wrappers can merge it with their own classes: `class={s => cn(base, stateClass(props.class, s))}`.
  */
 export function stateClass<S>(value: unknown, state: S): ClassValue {

@@ -109,7 +109,7 @@ export function RecentProjects(
             >
               <Tooltip>
                 <TooltipTrigger
-                  render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+                  render={(triggerProps) => (
                     <ToggleGroupItem value="grid" aria-label="Grid" {...triggerProps}>
                       <LayoutGridIcon />
                     </ToggleGroupItem>
@@ -119,7 +119,7 @@ export function RecentProjects(
               </Tooltip>
               <Tooltip>
                 <TooltipTrigger
-                  render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+                  render={(triggerProps) => (
                     <ToggleGroupItem value="list" aria-label="List" {...triggerProps}>
                       <ListIcon />
                     </ToggleGroupItem>
@@ -204,13 +204,28 @@ function ProjectMenu(props: {
     <ContextMenu>
       <ContextMenuTrigger render={(triggerProps: TriggerProps) => props.children(triggerProps)} />
       <ContextMenuContent data-testid="project-menu">
-        <ContextMenuItem onClick={() => props.actions.onOpen(props.project)}>
+        <ContextMenuItem
+          onSelect={() => {
+            props.actions.onOpen(props.project);
+          }}
+        >
           Open
           <ContextMenuShortcut>↵</ContextMenuShortcut>
         </ContextMenuItem>
-        <ContextMenuItem onClick={() => props.actions.onReveal(props.project)}>{revealLabel}</ContextMenuItem>
+        <ContextMenuItem
+          onSelect={() => {
+            props.actions.onReveal(props.project);
+          }}
+        >
+          {revealLabel}
+        </ContextMenuItem>
         <ContextMenuSeparator />
-        <ContextMenuItem variant="destructive" onClick={() => props.actions.onRemove(props.project)}>
+        <ContextMenuItem
+          variant="destructive"
+          onSelect={() => {
+            props.actions.onRemove(props.project);
+          }}
+        >
           Remove from recents
           <ContextMenuShortcut>⌫</ContextMenuShortcut>
         </ContextMenuItem>
@@ -271,7 +286,7 @@ function ProjectTile(props: { project: RecentProject; actions: RecentProjectActi
       onClick={() => props.actions.onOpen(props.project)}
       onKeyDown={(event) => itemKeyDown(event, props.project, props.actions)}
     >
-      <span class="relative block w-full rounded-[10px] ring-offset-2 ring-offset-background transition-shadow group-hover/tile:ring-1 group-hover/tile:ring-sage-38 group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring group-data-popup-open/tile:ring-2 group-data-popup-open/tile:ring-sage-38">
+      <span class="relative block w-full rounded-[10px] ring-offset-2 ring-offset-background transition-shadow group-hover/tile:ring-1 group-hover/tile:ring-sage-38 group-focus-visible/tile:ring-2 group-focus-visible/tile:ring-ring group-data-open/tile:ring-2 group-data-open/tile:ring-sage-38">
         <ProjectCover id={props.project.id} src={props.project.coverUrl} class="aspect-square w-full rounded-[10px]" />
       </span>
       <span class="flex min-w-0 flex-col gap-0.5 px-0.5">
@@ -295,7 +310,7 @@ function ProjectRow(props: { project: RecentProject; actions: RecentProjectActio
       {...props.triggerProps}
       aria-label={projectLabel(props.project)}
       data-testid="recent-item"
-      class="grid w-full grid-cols-[minmax(0,2.2fr)_minmax(0,2fr)_120px] items-center gap-4 rounded-lg px-3 py-2 text-left outline-none hover:bg-gray-15 focus-visible:bg-gray-15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-popup-open:bg-gray-15"
+      class="grid w-full grid-cols-[minmax(0,2.2fr)_minmax(0,2fr)_120px] items-center gap-4 rounded-lg px-3 py-2 text-left outline-none hover:bg-gray-15 focus-visible:bg-gray-15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-open:bg-gray-15"
       onClick={() => props.actions.onOpen(props.project)}
       onKeyDown={(event) => itemKeyDown(event, props.project, props.actions)}
     >

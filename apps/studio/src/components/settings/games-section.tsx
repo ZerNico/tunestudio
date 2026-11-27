@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { useRouter } from "@tanstack/solid-router";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import PlusIcon from "~icons/lucide/plus";
@@ -99,7 +98,7 @@ function AddGame(props: { games: readonly Game[]; disabled: boolean; onChoose: (
     <DropdownMenu>
       <DropdownMenuTrigger
         disabled={props.disabled}
-        render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+        render={(triggerProps) => (
           <Button variant="outline" size="sm" class="self-start" {...triggerProps} data-testid="games-add">
             <PlusIcon />
             Add a game…
@@ -109,7 +108,12 @@ function AddGame(props: { games: readonly Game[]; disabled: boolean; onChoose: (
       <DropdownMenuContent align="start" data-testid="games-add-menu">
         <For each={props.games}>
           {(game) => (
-            <DropdownMenuItem onClick={() => props.onChoose(game)} data-testid={`games-add-${game}`}>
+            <DropdownMenuItem
+              onSelect={() => {
+                props.onChoose(game);
+              }}
+              data-testid={`games-add-${game}`}
+            >
               {GAME_NAMES[game]}…
             </DropdownMenuItem>
           )}

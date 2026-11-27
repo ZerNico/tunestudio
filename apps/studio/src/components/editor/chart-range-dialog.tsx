@@ -94,8 +94,8 @@ export function ChartRangeDialog(props: {
               >
                 <SelectTrigger size="sm" aria-label="Singer">
                   <SelectValue>
-                    {(value: () => unknown) => {
-                      const chosen = () => props.chart.singers.find((item) => item.id === value());
+                    {(state) => {
+                      const chosen = () => props.chart.singers.find((item) => item.id === state.value);
                       return <>{chosen()?.name || `P${chosen()?.index ?? 1}`}</>;
                     }}
                   </SelectValue>
@@ -118,7 +118,7 @@ export function ChartRangeDialog(props: {
               }}
             >
               <SelectTrigger size="sm" aria-label="Lyrics language">
-                <SelectValue>{(value: () => unknown) => <>{languageName(String(value()))}</>}</SelectValue>
+                <SelectValue>{(state) => <>{languageName(String(state.value))}</>}</SelectValue>
               </SelectTrigger>
               <SelectContent class="min-w-40">
                 <For each={languages()}>{(code) => <SelectItem value={code}>{languageName(code)}</SelectItem>}</For>

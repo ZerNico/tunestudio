@@ -300,12 +300,7 @@ export function SongFiles(props: {
             <DialogDescription>The vocals and music are still from the old song.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose
-              render={(closeProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
-                <Button variant="outline" {...closeProps} />
-              )}
-              data-testid="keep-stems"
-            >
+            <DialogClose render={(closeProps) => <Button variant="outline" {...closeProps} />} data-testid="keep-stems">
               Keep them
             </DialogClose>
             <Button

@@ -3,7 +3,6 @@
  * first edit of a session, before large edits and every half hour, plus the ones the user saves and names. Restoring
  * one is an edit like any other (undo takes it back), and the chart from before it is kept as a version too.
  */
-import type { JSX } from "@solidjs/web";
 import { createEffect, createSignal, For, Show } from "solid-js";
 import EllipsisIcon from "~icons/lucide/ellipsis";
 import PencilIcon from "~icons/lucide/pencil";
@@ -119,26 +118,21 @@ function VersionRow(props: {
       </Button>
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
-            <Button
-              {...triggerProps}
-              variant="ghost"
-              size="icon-sm"
-              aria-label={`More for “${props.version.label}”`}
-              disabled={props.busy}
-            >
+          disabled={props.busy}
+          render={(triggerProps) => (
+            <Button {...triggerProps} variant="ghost" size="icon-sm" aria-label={`More for “${props.version.label}”`}>
               <EllipsisIcon />
             </Button>
           )}
         />
         <DropdownMenuContent align="end">
-          <DropdownMenuItem onClick={() => setRenaming(true)}>
+          <DropdownMenuItem onSelect={() => setRenaming(true)}>
             <PencilIcon />
             {props.version.kind === "named" ? "Rename" : "Name and keep"}
           </DropdownMenuItem>
           <DropdownMenuItem
             variant="destructive"
-            onClick={() => void props.run("Couldn't delete the version", () => props.actions.remove(props.version))}
+            onSelect={() => void props.run("Couldn't delete the version", () => props.actions.remove(props.version))}
           >
             <Trash2Icon />
             Delete

@@ -1,3 +1,6 @@
+/* ui-sdk adds the little CSS its behaviors need (hiding closed popups) in this layer; declared first so ours wins. */
+@layer ui-sdk;
+
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/dm-sans";
@@ -8,7 +11,7 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* State variants from shadcn's `shadcn/tailwind.css` (MIT), matching Base UI's data attributes. */
+/* State variants from shadcn's `shadcn/tailwind.css` (MIT), for components' data attributes. */
 @custom-variant data-open { &:where([data-state="open"]), &:where([data-open]:not([data-open="false"])) { @slot; } }
 @custom-variant data-closed { &:where([data-state="closed"]), &:where([data-closed]:not([data-closed="false"])) { @slot; } }
 @custom-variant data-checked { &:where([data-state="checked"]), &:where([data-checked]:not([data-checked="false"])) { @slot; } }

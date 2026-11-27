@@ -74,7 +74,12 @@ export function ProblemsMenu(props: { problems: readonly ChartProblem[]; onShow:
         <DropdownMenuContent align="start" class="min-w-[260px]" data-testid="problems-menu">
           <For each={props.problems} keyed={(problem) => problem.key}>
             {(problem) => (
-              <DropdownMenuItem onClick={() => props.onShow(problem())} data-testid="problem">
+              <DropdownMenuItem
+                onSelect={() => {
+                  props.onShow(problem());
+                }}
+                data-testid="problem"
+              >
                 <TriangleAlertIcon class="text-warning!" />
                 <span class="flex-1">{problem().message}</span>
                 <span class="font-mono text-[10px] text-muted-foreground tabular-nums">

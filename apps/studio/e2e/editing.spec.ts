@@ -743,18 +743,14 @@ test("Tab stays inside a dialog, going round from the last control to the first"
   await page.getByTestId("open-song-details").click();
   const dialog = page.getByTestId("song-details");
   await expect(dialog).toBeVisible();
-  // Where focus lands once it settles: a focus guard hands it on a frame later.
-  const focused = async () => {
-    const guard = () => page.evaluate(() => document.activeElement?.hasAttribute("data-base-ui-focus-guard") ?? false);
-    await expect.poll(guard).toBe(false);
-    return page.evaluate(() => {
+  const focused = async () =>
+    page.evaluate(() => {
       const element = document.activeElement as HTMLElement | null;
       return {
         inDialog: Boolean(element?.closest("[data-testid=song-details]")),
         label: element?.getAttribute("aria-label") ?? element?.dataset.testid ?? "",
       };
     });
-  };
   // Tab goes round: from the close button through every control and back to it, never out of the dialog.
   await dialog.getByRole("button", { name: "Close dialog" }).focus();
   const seen: string[] = [];

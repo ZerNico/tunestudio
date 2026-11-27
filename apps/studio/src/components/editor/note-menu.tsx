@@ -64,45 +64,80 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
         {props.children}
       </ContextMenuTrigger>
       <ContextMenuContent class="min-w-[200px]" data-testid="note-menu">
-        <ContextMenuItem disabled={!props.actions.canChartRange()} onClick={() => props.actions.chartRange()}>
+        <ContextMenuItem
+          disabled={!props.actions.canChartRange()}
+          onSelect={() => {
+            props.actions.chartRange();
+          }}
+        >
           Chart range
         </ContextMenuItem>
         <Show
           when={onNote()}
           fallback={
             <>
-              <ContextMenuItem onClick={() => props.actions.paste()}>
+              <ContextMenuItem
+                onSelect={() => {
+                  props.actions.paste();
+                }}
+              >
                 Paste
                 <ContextMenuShortcut>{keyOf("paste")}</ContextMenuShortcut>
               </ContextMenuItem>
-              <ContextMenuItem onClick={() => props.actions.selectAll()}>
+              <ContextMenuItem
+                onSelect={() => {
+                  props.actions.selectAll();
+                }}
+              >
                 Select all
                 <ContextMenuShortcut>{keyOf("selectAll")}</ContextMenuShortcut>
               </ContextMenuItem>
             </>
           }
         >
-          <ContextMenuItem disabled={!props.actions.canAutoPitch()} onClick={() => props.actions.autoPitch()}>
+          <ContextMenuItem
+            disabled={!props.actions.canAutoPitch()}
+            onSelect={() => {
+              props.actions.autoPitch();
+            }}
+          >
             Auto pitch
             <ContextMenuShortcut>{keyOf("autoPitch")}</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
             disabled={!props.actions.canSplitAtPlayhead()}
-            onClick={() => props.actions.splitAtPlayhead()}
+            onSelect={() => {
+              props.actions.splitAtPlayhead();
+            }}
           >
             Split at playhead
             <ContextMenuShortcut>{keyOf("splitAtPlayhead")}</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem disabled={!props.actions.canMerge()} onClick={() => props.actions.merge()}>
+          <ContextMenuItem
+            disabled={!props.actions.canMerge()}
+            onSelect={() => {
+              props.actions.merge();
+            }}
+          >
             Merge
             <ContextMenuShortcut>{keyOf("merge")}</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem onClick={() => props.actions.lineBreakAfter()}>
+          <ContextMenuItem
+            onSelect={() => {
+              props.actions.lineBreakAfter();
+            }}
+          >
             Line break after
             <ContextMenuShortcut>{keyOf("lineBreak")}</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem onClick={() => props.actions.editLineLyrics()}>Edit line lyrics</ContextMenuItem>
+          <ContextMenuItem
+            onSelect={() => {
+              props.actions.editLineLyrics();
+            }}
+          >
+            Edit line lyrics
+          </ContextMenuItem>
           <Show when={props.actions.singers().length > 1}>
             <ContextMenuSeparator />
             <ContextMenuSub>
@@ -116,7 +151,9 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
                         <ContextMenuItem
                           role="menuitemradio"
                           aria-checked={only() ? "true" : "false"}
-                          onClick={() => props.actions.assign(singer.index)}
+                          onSelect={() => {
+                            props.actions.assign(singer.index);
+                          }}
                         >
                           <span
                             data-singer={singer.index}
@@ -134,7 +171,12 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
                 </ContextMenuGroup>
               </ContextMenuSubContent>
             </ContextMenuSub>
-            <ContextMenuItem disabled={!props.actions.copyTarget()} onClick={() => props.actions.copyToOther()}>
+            <ContextMenuItem
+              disabled={!props.actions.copyTarget()}
+              onSelect={() => {
+                props.actions.copyToOther();
+              }}
+            >
               Copy to {props.actions.copyTarget() ?? "the other singer"}
             </ContextMenuItem>
           </Show>
@@ -145,7 +187,9 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
               <ContextMenuItem
                 role="menuitemcheckbox"
                 aria-checked={props.actions.flagOn(item.flag) ? "true" : "false"}
-                onClick={() => props.actions.toggleFlag(item.flag)}
+                onSelect={() => {
+                  props.actions.toggleFlag(item.flag);
+                }}
               >
                 {item.label}
                 <Show when={props.actions.flagOn(item.flag)}>
@@ -156,20 +200,37 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
             )}
           </For>
           <ContextMenuSeparator />
-          <ContextMenuItem onClick={() => props.actions.cut()}>
+          <ContextMenuItem
+            onSelect={() => {
+              props.actions.cut();
+            }}
+          >
             Cut
             <ContextMenuShortcut>{keyOf("cut")}</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem onClick={() => props.actions.copy()}>
+          <ContextMenuItem
+            onSelect={() => {
+              props.actions.copy();
+            }}
+          >
             Copy
             <ContextMenuShortcut>{keyOf("copy")}</ContextMenuShortcut>
           </ContextMenuItem>
-          <ContextMenuItem onClick={() => props.actions.paste()}>
+          <ContextMenuItem
+            onSelect={() => {
+              props.actions.paste();
+            }}
+          >
             Paste
             <ContextMenuShortcut>{keyOf("paste")}</ContextMenuShortcut>
           </ContextMenuItem>
           <ContextMenuSeparator />
-          <ContextMenuItem variant="destructive" onClick={() => props.actions.remove()}>
+          <ContextMenuItem
+            variant="destructive"
+            onSelect={() => {
+              props.actions.remove();
+            }}
+          >
             Delete
             <ContextMenuShortcut>{keyOf("delete")}</ContextMenuShortcut>
           </ContextMenuItem>

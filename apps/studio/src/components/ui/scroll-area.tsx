@@ -1,50 +1,58 @@
-import { ScrollArea as ScrollAreaPrimitive } from "base-ui-solid/scroll-area";
-import { omit } from "solid-js";
+import {
+  ScrollArea as ScrollAreaPrimitive,
+  ScrollAreaContent,
+  ScrollAreaCorner,
+  ScrollAreaScrollbar,
+  ScrollAreaThumb,
+  ScrollAreaViewport,
+} from "@ui-sdk/solid/scroll-area";
+import { type ComponentProps, omit } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
-/** shadcn/ui ScrollArea (Base UI variant) on base-ui-solid, with the studio's thin green-grey thumb. */
+/** shadcn/ui ScrollArea on ui-sdk, with the studio's thin green-grey thumb. */
 export function ScrollArea(
-  props: ScrollAreaPrimitive.Root.Props & { viewportRef?: (element: HTMLDivElement) => void; viewportClass?: string },
+  props: ComponentProps<typeof ScrollAreaPrimitive> & {
+    viewportRef?: (element: HTMLDivElement) => void;
+    viewportClass?: string;
+  },
 ) {
   const rest = omit(props, "class", "children", "viewportRef", "viewportClass");
   return (
-    <ScrollAreaPrimitive.Root
-      data-slot="scroll-area"
+    <ScrollAreaPrimitive
       class={(state) => cn("relative min-h-0 overflow-hidden", stateClass(props.class, state))}
       {...rest}
     >
-      <ScrollAreaPrimitive.Viewport
-        data-slot="scroll-area-viewport"
+      <ScrollAreaViewport
         ref={props.viewportRef}
         class={cn(
           "size-full overscroll-contain rounded-[inherit] outline-none focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring",
           props.viewportClass,
         )}
       >
-        {props.children}
-      </ScrollAreaPrimitive.Viewport>
+        <ScrollAreaContent>{props.children}</ScrollAreaContent>
+      </ScrollAreaViewport>
       <ScrollBar />
-      <ScrollAreaPrimitive.Corner />
-    </ScrollAreaPrimitive.Root>
+      <ScrollAreaCorner />
+    </ScrollAreaPrimitive>
   );
 }
 
-export function ScrollBar(props: ScrollAreaPrimitive.Scrollbar.Props) {
+/** One scrollbar with its thumb; it shows while the pointer is over the area or it scrolls (`data-visible`). */
+export function ScrollBar(props: ComponentProps<typeof ScrollAreaScrollbar>) {
   const rest = omit(props, "class", "orientation");
   return (
-    <ScrollAreaPrimitive.Scrollbar
-      data-slot="scroll-area-scrollbar"
+    <ScrollAreaScrollbar
       orientation={props.orientation ?? "vertical"}
       class={(state) =>
         cn(
-          "flex touch-none p-px opacity-0 transition-opacity select-none data-hovering:opacity-100 data-scrolling:opacity-100 data-horizontal:h-2 data-horizontal:flex-col data-vertical:h-full data-vertical:w-2",
+          "touch-none p-px opacity-0 transition-opacity select-none data-visible:opacity-100 data-[orientation=horizontal]:h-2 data-[orientation=vertical]:w-2",
           stateClass(props.class, state),
         )
       }
       {...rest}
     >
-      <ScrollAreaPrimitive.Thumb data-slot="scroll-area-thumb" class="relative flex-1 rounded-full bg-sage-30-2" />
-    </ScrollAreaPrimitive.Scrollbar>
+      <ScrollAreaThumb class="relative rounded-full bg-sage-30-2 data-[orientation=horizontal]:h-full data-[orientation=vertical]:w-full" />
+    </ScrollAreaScrollbar>
   );
 }

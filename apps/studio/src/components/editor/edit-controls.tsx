@@ -71,7 +71,7 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
           return (
             <Tooltip>
               <TooltipTrigger
-                render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+                render={(triggerProps) => (
                   <ToggleGroupItem
                     {...triggerProps}
                     class="relative"
@@ -125,7 +125,7 @@ export function AutoPitchButton(props: {
     >
       <Tooltip>
         <TooltipTrigger
-          render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+          render={(triggerProps) => (
             <Button
               {...triggerProps}
               variant="ghost"

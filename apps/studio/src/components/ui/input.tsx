@@ -6,8 +6,8 @@ import { cn } from "~/lib/utils";
 
 /**
  * shadcn/ui Input: dark field well, lime focus border.
- * Renders a native `<input>` (like shadcn's Radix variant) rather than base-ui-solid's `Input`:
- * Base UI's Input treats `value` as controlled (as upstream does), while the editor binds `value`
+ * Renders a native `<input>` (like shadcn's Radix variant) rather than ui-sdk's `Input`:
+ * a library Input treats `value` as controlled, while the editor binds `value`
  * one-way and commits on `change`, which needs the native uncontrolled behaviour.
  */
 export const inputVariants = cva(

@@ -45,7 +45,7 @@ export function IconButton(props: {
   return (
     <Tooltip>
       <TooltipTrigger
-        render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+        render={(triggerProps) => (
           // The trigger's props go first: its own click handler would replace the button's.
           <Button
             {...triggerProps}

@@ -265,9 +265,7 @@ export function LyricsReview(props: {
             >
               <SelectTrigger size="sm" aria-label="Language of the song">
                 <SelectValue>
-                  {(value: () => unknown) => (
-                    <>{value() === MIXED ? "Several languages" : languageName(String(value()))}</>
-                  )}
+                  {(state) => <>{state.value === MIXED ? "Several languages" : languageName(String(state.value))}</>}
                 </SelectValue>
               </SelectTrigger>
               <SelectContent class="min-w-40">

@@ -3,7 +3,7 @@
 ## Package Identity
 
 - **`@tunestudio/studio`**: the Tune Studio desktop app ("Tune Studio", `org.tuneperfect.studio`)
-- **Renderer**: Solid 2, TanStack Router, base-ui-solid + shadcn-style components, Tailwind CSS v4
+- **Renderer**: Solid 2, TanStack Router, ui-sdk (`@ui-sdk/solid`) + shadcn-style components, Tailwind CSS v4
 - **Main process**: Electron (`electron/`), talks to the renderer over Effect RPC (a schema contract) on a MessagePort
 
 ## Setup & Run
@@ -36,7 +36,7 @@ src/
 ├── routes/               # TanStack file routes: only `Route`, loaders, search validation
 ├── screens/              # The UI for each route, same path as its route file (default export)
 ├── components/
-│   ├── ui/               # shadcn-style primitives on base-ui-solid (button, dialog, select, toast, ...)
+│   ├── ui/               # shadcn-style primitives on ui-sdk (button, dialog, select, toast, ...)
 │   ├── home/             # Start screen parts (start options, recent projects, flow dialogs, drop overlay)
 │   ├── new-project/      # New-project flows (YouTube, audio file, song folder) and their shared stages
 │   ├── editor/           # The editor's parts (roll, lanes, transport, dialogs)
@@ -55,7 +55,7 @@ src/
 │   ├── steps.ts          # The progress steps main reports and the checklists list
 │   ├── youtube.ts        # YouTube link parsing
 │   ├── format.ts         # Relative times, dates, file sizes
-│   └── utils.ts          # cn() and stateClass() for Base UI class props
+│   └── utils.ts          # cn() and stateClass() for ui-sdk class props
 ├── routeTree.gen.ts      # Generated route tree (committed; never edit)
 ├── styles.css            # Theme tokens (shadcn names mapped to the studio palette) + Tailwind setup
 └── icons.d.ts            # Types for ~icons/* (Solid 2 compatible)
@@ -110,15 +110,18 @@ resources/icons/          # App icon: icon.svg → icon.png (macOS, with Apple's
 
 ### Components
 
-- Primitives in `src/components/ui` are shadcn's Base UI variants ported to base-ui-solid and restyled for the
-  studio. Base UI `class` props may be functions of state: merge with `class={(state) => cn(base, stateClass(props.class, state))}`
+- Primitives in `src/components/ui` are shadcn-style components on `@ui-sdk/solid`'s unstyled parts, styled for the
+  studio. ui-sdk `class` props may be functions of state: merge with `class={(state) => cn(base, stateClass(props.class, state))}`.
+  Style by the parts' `data-*` state attributes and CSS variables (each component's page in
+  `node_modules/@ui-sdk/solid/docs/components` lists them). Popups render in place in the top layer: no portals,
+  positioners or z-index
 - Call sites only add layout classes (`shadcn/no-restyle`). Need a different look? Add a variant to the component
 - Colours come from tokens in `styles.css` (`bg-card`, `text-muted-foreground`, `border-primary-line`, the
   generated `sage-*`/`lime-*` scale); raw colours fail lint
-- Adding a shadcn component: `bunx shadcn@latest add <name>` (configured by `components.json`) writes the React Base
-  UI variant. Port it before use: `@base-ui/react` → `base-ui-solid`, `className` → `class` (with `stateClass` for
-  state functions), `omit` instead of destructuring/`splitProps`, React types and hooks → Solid 2, and the
-  `lucide-react` imports → `~icons/lucide/*`
+- Adding a component: build it on the matching `@ui-sdk/solid` entry (`import { Popover, PopoverContent } from
+  "@ui-sdk/solid/popover"`), following the existing wrappers: `class` (with `stateClass` for state functions), `omit`
+  instead of destructuring/`splitProps`, and `~icons/lucide/*` icons. shadcn's markup and classes are a fine starting
+  point for the look
 - Shared pieces: `ProgressBar` (`ui/progress-bar.tsx`, never a bare `<progress>`), `Note` (`ui/note.tsx`, a warning or error
   note in a dialog), `toastError(title, error)` (`ui/toast.tsx`: a failure toast that skips aborts, with
   `errorMessage`'s text)
@@ -397,12 +400,14 @@ resources/icons/          # App icon: icon.svg → icon.png (macOS, with Apple's
   `GGML_NATIVE` is part of the build's hash, and the build's cached outputs include the addon and its GPU libraries. A
   new variable a task reads goes there too
 
-## base-ui-solid
+## ui-sdk
 
-Repros of suspected bugs live in `.repro/` (gitignored): run `bunx vite`, open
-`http://localhost:1430/.repro/<name>.html`, or run `node .repro/run.mjs` with the dev server up. Compare with upstream
-`@base-ui/react` before reporting one: focus guards, for one, hand focus on a frame later in both. No known issues in
-0.3.0.
+`@ui-sdk/solid` is in beta, so pin it with `@ui-sdk/core` at the same exact version and upgrade them together (its
+changelog is `node_modules/@ui-sdk/solid/docs/core.md`'s Changelog). Vite leaves `@ui-sdk/core` out of pre-bundling
+(`vite.config.ts`): a pre-bundled copy apart from the one `@ui-sdk/solid` loads makes its components throw in dev.
+jsdom has no popover API or top layer, so `tests/setup.ui.ts` stubs them: UI tests can open and query popups, not
+check their native placement or dismissal (that's for e2e). Repros of suspected bugs live in `.repro/` (gitignored):
+run `bunx vite` and open `http://localhost:1430/.repro/<name>.html`. Report them at https://github.com/vercel-labs/ui.
 
 ## Common Gotchas
 

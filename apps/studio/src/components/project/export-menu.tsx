@@ -1,4 +1,3 @@
-import type { JSX } from "@solidjs/web";
 import { For, Show } from "solid-js";
 import ChevronDownIcon from "~icons/lucide/chevron-down";
 import DownloadIcon from "~icons/lucide/download";
@@ -46,7 +45,7 @@ export function ExportMenu(props: {
     >
       <DropdownMenuTrigger
         disabled={props.busy}
-        render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
+        render={(triggerProps) => (
           <Button variant="ghost" size="sm" {...triggerProps} data-testid="export-song">
             <Show when={props.busy} fallback={<DownloadIcon />}>
               <LoaderCircleIcon class="animate-spin" />
@@ -57,11 +56,21 @@ export function ExportMenu(props: {
         )}
       />
       <DropdownMenuContent align="end" data-testid="export-menu">
-        <DropdownMenuItem onClick={() => props.onSongFolder()} data-testid="export-folder">
+        <DropdownMenuItem
+          onSelect={() => {
+            props.onSongFolder();
+          }}
+          data-testid="export-folder"
+        >
           <FolderIcon />
           Export for games
         </DropdownMenuItem>
-        <DropdownMenuItem onClick={() => props.onUsdb()} data-testid="export-usdb">
+        <DropdownMenuItem
+          onSelect={() => {
+            props.onUsdb();
+          }}
+          data-testid="export-usdb"
+        >
           <FileTextIcon />
           Export for USDB
         </DropdownMenuItem>
@@ -69,7 +78,12 @@ export function ExportMenu(props: {
         <For
           each={props.games}
           fallback={
-            <DropdownMenuItem onClick={() => props.onTryInGame()} data-testid="try-in-game">
+            <DropdownMenuItem
+              onSelect={() => {
+                props.onTryInGame();
+              }}
+              data-testid="try-in-game"
+            >
               <Gamepad2Icon />
               Try in game
               <DropdownMenuShortcut>{props.tryShortcut}</DropdownMenuShortcut>
@@ -77,7 +91,12 @@ export function ExportMenu(props: {
           }
         >
           {(game) => (
-            <DropdownMenuItem onClick={() => props.onTryInGame(game)} data-testid={`try-in-${game}`}>
+            <DropdownMenuItem
+              onSelect={() => {
+                props.onTryInGame(game);
+              }}
+              data-testid={`try-in-${game}`}
+            >
               <Gamepad2Icon />
               {tryLabel(game)}
               <Show when={game === props.shortcutGame}>

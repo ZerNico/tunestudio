@@ -88,7 +88,7 @@ export function FlowDialog(props: {
   return (
     <Dialog
       open={props.flow !== null}
-      disablePointerDismissal
+      closeOnOutsidePress={false}
       onOpenChange={(open: boolean, details: { cancel: () => void }) => {
         if (open) return;
         if (locked()) {
@@ -172,18 +172,14 @@ export function FlowDialog(props: {
             </For>
           </Match>
         </Switch>
-        <Dialog open={confirming()} onOpenChange={setConfirming} disablePointerDismissal>
+        <Dialog open={confirming()} onOpenChange={setConfirming} closeOnOutsidePress={false}>
           <DialogContent class="w-[min(400px,calc(100vw-32px))]" showCloseButton={false} data-testid="discard-dialog">
             <DialogHeader>
               <DialogTitle>Discard this new project?</DialogTitle>
               <DialogDescription>{DISCARD_TEXT[shown()?.kind ?? "youtube"]}</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <DialogClose
-                render={(closeProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
-                  <Button variant="outline" {...closeProps} />
-                )}
-              >
+              <DialogClose render={(closeProps) => <Button variant="outline" {...closeProps} />}>
                 Keep working
               </DialogClose>
               <Button

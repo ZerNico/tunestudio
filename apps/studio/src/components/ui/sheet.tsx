@@ -1,6 +1,15 @@
 import type { JSX } from "@solidjs/web";
-import { Dialog as SheetPrimitive } from "base-ui-solid/dialog";
-import { Show, omit } from "solid-js";
+import {
+  Dialog as SheetPrimitive,
+  DialogBackdrop as SheetPrimitiveBackdrop,
+  DialogClose as SheetPrimitiveClose,
+  DialogContent as SheetPrimitiveContent,
+  DialogDescription as SheetPrimitiveDescription,
+  type DialogProps as SheetProps,
+  DialogTitle as SheetPrimitiveTitle,
+  DialogTrigger as SheetPrimitiveTrigger,
+} from "@ui-sdk/solid/dialog";
+import { type ComponentProps, Show, omit } from "solid-js";
 import XIcon from "~icons/lucide/x";
 
 import { cn, stateClass } from "~/lib/utils";
@@ -8,30 +17,29 @@ import { cn, stateClass } from "~/lib/utils";
 import { Button } from "./button";
 
 /**
- * shadcn/ui Sheet (Base UI variant): a modal side panel on base-ui-solid's Dialog
- * (focus trap, Escape/outside dismissal, focus return to the opener).
+ * shadcn/ui Sheet: a modal side panel on ui-sdk's Dialog (focus trap, Escape/outside dismissal, focus
+ * return to the opener). Dialog rather than Drawer: a desktop panel that slides in, with no swiping.
  */
-export function Sheet(props: SheetPrimitive.Root.Props) {
-  return <SheetPrimitive.Root data-slot="sheet" {...props} />;
+export function Sheet(props: SheetProps) {
+  return <SheetPrimitive {...props} />;
 }
-export function SheetTrigger(props: SheetPrimitive.Trigger.Props) {
-  return <SheetPrimitive.Trigger data-slot="sheet-trigger" {...props} />;
+/** The button that opens the sheet. */
+export function SheetTrigger(props: ComponentProps<typeof SheetPrimitiveTrigger>) {
+  return <SheetPrimitiveTrigger {...props} />;
 }
-export function SheetClose(props: SheetPrimitive.Close.Props) {
-  return <SheetPrimitive.Close data-slot="sheet-close" {...props} />;
-}
-export function SheetPortal(props: SheetPrimitive.Portal.Props) {
-  return <SheetPrimitive.Portal data-slot="sheet-portal" {...props} />;
+/** A button that closes the sheet. */
+export function SheetClose(props: ComponentProps<typeof SheetPrimitiveClose>) {
+  return <SheetPrimitiveClose {...props} />;
 }
 
-export function SheetOverlay(props: SheetPrimitive.Backdrop.Props) {
+/** The dark layer behind the sheet. */
+export function SheetOverlay(props: ComponentProps<typeof SheetPrimitiveBackdrop>) {
   const rest = omit(props, "class");
   return (
-    <SheetPrimitive.Backdrop
-      data-slot="sheet-overlay"
+    <SheetPrimitiveBackdrop
       class={(state) =>
         cn(
-          "fixed inset-0 z-[100] bg-gray-2-a60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
+          "fixed inset-0 bg-gray-2-a60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
           stateClass(props.class, state),
         )
       }
@@ -40,23 +48,23 @@ export function SheetOverlay(props: SheetPrimitive.Backdrop.Props) {
   );
 }
 
-export type SheetContentProps = SheetPrimitive.Popup.Props & {
+export type SheetContentProps = ComponentProps<typeof SheetPrimitiveContent> & {
   side?: "top" | "right" | "bottom" | "left";
   showCloseButton?: boolean;
   closeLabel?: string;
 };
 
+/** The panel, sliding in from `side` (the right by default), with its backdrop and a close button. */
 export function SheetContent(props: SheetContentProps) {
   const rest = omit(props, "class", "children", "side", "showCloseButton", "closeLabel");
   return (
-    <SheetPortal>
+    <>
       <SheetOverlay />
-      <SheetPrimitive.Popup
-        data-slot="sheet-content"
+      <SheetPrimitiveContent
         data-side={props.side ?? "right"}
         class={(state) =>
           cn(
-            "fixed z-[101] flex flex-col bg-gray-12 text-popover-foreground shadow-[-24px_0_80px_#0009] transition-transform duration-[180ms] ease-out outline-none",
+            "fixed flex flex-col bg-gray-12 text-popover-foreground shadow-[-24px_0_80px_#0009] transition-transform duration-[180ms] ease-out outline-none",
             "data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-[min(380px,100vw)] data-[side=right]:border-l data-[side=right]:border-sage-29 data-[side=right]:data-ending-style:translate-x-full data-[side=right]:data-starting-style:translate-x-full",
             "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-[min(380px,100vw)] data-[side=left]:border-r data-[side=left]:border-sage-29 data-[side=left]:data-ending-style:-translate-x-full data-[side=left]:data-starting-style:-translate-x-full",
             "data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:border-b data-[side=top]:data-ending-style:-translate-y-full data-[side=top]:data-starting-style:-translate-y-full",
@@ -67,20 +75,20 @@ export function SheetContent(props: SheetContentProps) {
         {...rest}
       >
         <Show when={props.showCloseButton !== false}>
-          <SheetPrimitive.Close
-            data-slot="sheet-close"
+          <SheetPrimitiveClose
             aria-label={props.closeLabel ?? "Close panel"}
             render={(p) => <Button variant="ghost" size="icon-sm" {...p} class="absolute top-4 right-[18px]" />}
           >
             <XIcon class="size-4" />
-          </SheetPrimitive.Close>
+          </SheetPrimitiveClose>
         </Show>
         {props.children}
-      </SheetPrimitive.Popup>
-    </SheetPortal>
+      </SheetPrimitiveContent>
+    </>
   );
 }
 
+/** The title and description, above a hairline. */
 export function SheetHeader(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class");
   return (
@@ -91,17 +99,18 @@ export function SheetHeader(props: JSX.HTMLAttributes<HTMLDivElement>) {
     />
   );
 }
+/** The sheet's buttons, at its bottom. */
 export function SheetFooter(props: JSX.HTMLAttributes<HTMLDivElement>) {
   const rest = omit(props, "class");
   return (
     <div data-slot="sheet-footer" class={cn("mt-auto flex flex-col gap-2 p-4", props.class as string)} {...rest} />
   );
 }
-export function SheetTitle(props: SheetPrimitive.Title.Props) {
+/** Names the sheet. */
+export function SheetTitle(props: ComponentProps<typeof SheetPrimitiveTitle>) {
   const rest = omit(props, "class");
   return (
-    <SheetPrimitive.Title
-      data-slot="sheet-title"
+    <SheetPrimitiveTitle
       class={(state) =>
         cn("m-0 text-[16px] font-[550] tracking-[-.3px] text-foreground", stateClass(props.class, state))
       }
@@ -109,11 +118,11 @@ export function SheetTitle(props: SheetPrimitive.Title.Props) {
     />
   );
 }
-export function SheetDescription(props: SheetPrimitive.Description.Props) {
+/** Describes the sheet. */
+export function SheetDescription(props: ComponentProps<typeof SheetPrimitiveDescription>) {
   const rest = omit(props, "class");
   return (
-    <SheetPrimitive.Description
-      data-slot="sheet-description"
+    <SheetPrimitiveDescription
       class={(state) => cn("m-0 text-[11px] text-sage-64", stateClass(props.class, state))}
       {...rest}
     />

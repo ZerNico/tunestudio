@@ -1,7 +1,7 @@
-import { Toggle as TogglePrimitive } from "base-ui-solid/toggle";
-import { ToggleGroup as ToggleGroupPrimitive } from "base-ui-solid/toggle-group";
+import type { JSX } from "@solidjs/web";
+import { ToggleGroup as ToggleGroupPrimitive, Toggle as TogglePrimitive } from "@ui-sdk/solid/toggle";
 import type { VariantProps } from "class-variance-authority";
-import { createContext, omit, useContext } from "solid-js";
+import { createContext, omit, useContext, type ComponentProps } from "solid-js";
 
 import { cn, stateClass } from "~/lib/utils";
 
@@ -15,10 +15,17 @@ const ToggleGroupContext = createContext<GroupContext>({
   orientation: "horizontal",
 });
 
-export type ToggleGroupProps = ToggleGroupPrimitive.Props &
-  VariantProps<typeof toggleVariants> & { spacing?: number; orientation?: "horizontal" | "vertical" };
+export type ToggleGroupProps = Omit<ComponentProps<typeof ToggleGroupPrimitive>, "children"> &
+  VariantProps<typeof toggleVariants> & {
+    spacing?: number;
+    orientation?: "horizontal" | "vertical";
+    children?: JSX.Element;
+  };
 
-/** shadcn/ui ToggleGroup (Base UI variant) on base-ui-solid. The `segment` variant is a segmented control in a field well. */
+/**
+ * shadcn/ui ToggleGroup on ui-sdk: its value is always an array of the pressed items' values.
+ * The `segment` variant is a segmented control in a field well.
+ */
 export function ToggleGroup(props: ToggleGroupProps) {
   const rest = omit(props, "class", "variant", "size", "spacing", "orientation", "children", "style");
   const context: GroupContext = {
@@ -37,7 +44,6 @@ export function ToggleGroup(props: ToggleGroupProps) {
   };
   return (
     <ToggleGroupPrimitive
-      data-slot="toggle-group"
       data-variant={props.variant}
       data-size={props.size}
       data-spacing={props.spacing ?? 2}
@@ -56,14 +62,14 @@ export function ToggleGroup(props: ToggleGroupProps) {
   );
 }
 
-export type ToggleGroupItemProps = TogglePrimitive.Props & VariantProps<typeof toggleVariants>;
+export type ToggleGroupItemProps = ComponentProps<typeof TogglePrimitive> & VariantProps<typeof toggleVariants>;
 
+/** A toggle in a `ToggleGroup`, styled by the group's variant and size. */
 export function ToggleGroupItem(props: ToggleGroupItemProps) {
   const context = useContext(ToggleGroupContext);
   const rest = omit(props, "class", "variant", "size");
   return (
     <TogglePrimitive
-      data-slot="toggle-group-item"
       data-variant={context.variant || props.variant}
       data-size={context.size || props.size}
       data-spacing={context.spacing}
