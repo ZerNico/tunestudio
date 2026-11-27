@@ -32,8 +32,10 @@ bun run release 0.2.0  # on a clean main: set the app's version, commit and tag 
 - **Routing**: TanStack Router (Solid) with file-based routes
 - **Styling**: Tailwind CSS v4 with `class-variance-authority` for variants; colours only from theme tokens
 - **UI primitives**: `@ui-sdk/solid` (unstyled parts on `@ui-sdk/core`'s behaviors, popups in the browser's top layer).
-  Before using it read `node_modules/@ui-sdk/solid/docs/llms.txt` and the pages of the components you touch; to build
-  a new component, also search `node_modules/@ui-sdk/solid/docs/core.md` by heading and read `rendering.md` next to it
+  Before using it follow the ui-sdk skill (`.claude/skills/ui-sdk`, pinned in `skills-lock.json`; update with
+  `npx skills update ui-sdk`) and read `node_modules/@ui-sdk/solid/docs/llms.txt` and the pages of the components you
+  touch; to build a new component, also search `node_modules/@ui-sdk/solid/docs/core.md` by heading and read
+  `rendering.md` next to it. Where the skill and this guide disagree (it wants no JSDoc on app code), this guide wins
 - **Icons**: `unplugin-icons` with `@iconify-json/lucide` (`import XIcon from "~icons/lucide/x"`)
 - **Comments**: short JSDoc on exports; explain why, not what. No em dashes in prose (lint enforces it)
 - **Tests**: Vitest for logic and components (`*.test.ts`, `*.test.tsx` beside the code), Playwright for end-to-end
