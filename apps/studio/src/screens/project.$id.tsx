@@ -155,9 +155,7 @@ export default function ProjectScreen() {
         await native.project.applyChanges({ id: overview().id, changes, ...edit });
       },
       onFailed: (error) => {
-        toast.add({
-          type: "error",
-          title: "Couldn't save the last change",
+        toast.error("Couldn't save the last change", {
           description: `${errorMessage(error)} The chart was loaded again from the project.`,
         });
         void router.invalidate();
@@ -234,9 +232,7 @@ export default function ProjectScreen() {
     if (!on) return singAlong.stop();
     singAlong.start().catch((error: unknown) => {
       console.warn(error);
-      toast.add({
-        type: "error",
-        title: "Couldn't use the microphone",
+      toast.error("Couldn't use the microphone", {
         description: microphoneProblem(error, platform),
       });
     });
@@ -300,8 +296,7 @@ export default function ProjectScreen() {
   );
   /** L: looping on (over the selected notes when there are any) or off; says what to do when there's nothing. */
   const toggleLoop = () => {
-    if (!loop.toggle(spanOf(selectedNotes())))
-      toast.add({ title: "Drag on the time ruler or select notes to loop them." });
+    if (!loop.toggle(spanOf(selectedNotes()))) toast("Drag on the time ruler or select notes to loop them.");
   };
 
   /** Scrolls the view while a drag is at the roll's left or right edge. */
@@ -338,7 +333,7 @@ export default function ProjectScreen() {
     busy: () => editing.busy() || loop.busy() || songMarkers.busy(),
     selection,
     setSelection,
-    onRefused: (message) => toast.add({ title: message }),
+    onRefused: (message) => toast(message),
   });
   /** Every gesture: a note drag or drawing, a break drag, a loop range or a song marker on the ruler. */
   const gestureBusy = () => editing.busy() || breakEditing.busy() || loop.busy() || songMarkers.busy();
@@ -422,7 +417,7 @@ export default function ProjectScreen() {
     request: (ids, signal, onProgress) =>
       followProgress(() => native.project.autoPitch({ id: overview().id, notes: ids }, { signal }), signal, onProgress),
     apply: (pitches, asked) => editing.applyPitches(pitches, asked),
-    onMessage: ({ title, description, error }) => toast.add({ type: error ? "error" : undefined, title, description }),
+    onMessage: ({ title, description, error }) => toast({ type: error ? "error" : "default", title, description }),
   });
 
   const [chartingRange, setChartingRange] = createSignal<{ range: TimeRange; singerId: number } | null>(null);
@@ -445,7 +440,7 @@ export default function ProjectScreen() {
     if (!canChartRange()) return;
     const requested = requestedRange();
     if (!requested) {
-      toast.add({ title: "Drag on the time ruler or select notes to chart them." });
+      toast("Drag on the time ruler or select notes to chart them.");
       return;
     }
     const singerId = editing.activeSinger();
@@ -458,7 +453,7 @@ export default function ProjectScreen() {
 
   const editing = createNoteEditing({
     onAutoPitch: (ids) => {
-      if (!media("vocals")) toast.add({ title: "Auto pitch listens to the vocals. Separate the voice first." });
+      if (!media("vocals")) toast("Auto pitch listens to the vocals. Separate the voice first.");
       else if (canAutoPitch()) autoPitch.run(ids);
     },
     onPitch: (midi) => {
@@ -478,7 +473,7 @@ export default function ProjectScreen() {
         revealSpan(view(), { start: note.start, end: note.start + note.duration }, width(), length(), NOTE_LEAD),
       );
     },
-    onRefused: (message) => toast.add({ title: message }),
+    onRefused: (message) => toast(message),
     breaks,
     oneBreak: breakEditing,
     singers: singersView,
@@ -630,7 +625,7 @@ export default function ProjectScreen() {
     doc,
     chart,
     syllabify: (words) => native.lyrics.syllabify({ language: codeOfLanguage(chart().song.language[0]), words }),
-    onRefused: (message) => toast.add({ title: message }),
+    onRefused: (message) => toast(message),
     onError: (error) => toastError("Couldn't change the lyrics", error),
     beforeEdit: cancelGestures,
   });
@@ -935,7 +930,7 @@ export default function ProjectScreen() {
       await doc().saved();
       const kept = await native.project.readVersion({ id: overview().id, version: version.id });
       if (sameAsVersion(doc().chart(), kept)) {
-        toast.add({ title: "The chart is already like that version." });
+        toast("The chart is already like that version.");
         return;
       }
       cancelGestures();
@@ -949,16 +944,14 @@ export default function ProjectScreen() {
       )
         return;
       const revision = restoredIn.revision();
-      toast.add({
-        type: "success",
-        title: "Version restored",
+      toast.success("Version restored", {
         description: `“${version.label}”, ${formatRelativeTime(version.createdAt).toLowerCase()}. The chart from before is kept as a version too.`,
-        actionProps: {
-          children: "Undo",
-          onClick: () => {
+        action: {
+          label: "Undo",
+          onAction: () => {
             // Only the restore: an edit made since would be what undo takes back.
             if (doc() === restoredIn && restoredIn.revision() === revision) runEditCommand("undo");
-            else toast.add({ title: "The chart was edited after the restore. Undo those edits first." });
+            else toast("The chart was edited after the restore. Undo those edits first.");
           },
         },
       });

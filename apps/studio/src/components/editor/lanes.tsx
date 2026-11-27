@@ -291,7 +291,7 @@ export function BreakLane(props: {
           Reset timing
         </ContextMenuItem>
         <ContextMenuItem
-          variant="destructive"
+          destructive
           disabled={!menuItem()}
           onSelect={() => {
             props.onDoubleClick(menuItem()!);

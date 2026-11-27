@@ -1,6 +1,6 @@
 import { Show } from "solid-js";
 
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control";
 import { CHECKED_CHART_LANGUAGES, languageName } from "~/lib/languages";
 import type { Progress, MadeChart } from "~/lib/native/types";
 import { chartTasks } from "~/lib/steps";
@@ -62,24 +62,21 @@ export function ChartChoice(props: {
         <span class="text-[11.5px] text-popover-foreground">Sung in</span>
         <LanguageSelect value={props.language} disabled={props.disabled} onChange={props.onLanguage} />
       </div>
-      <ToggleGroup
-        variant="segment"
-        size="segment"
-        spacing={0.5}
+      <SegmentedControl
         aria-label="Chart"
-        value={[making() ? "make" : "later"]}
+        value={making() ? "make" : "later"}
         disabled={props.disabled}
-        onValueChange={(value: unknown[]) => {
-          if (value[0] === "make" || value[0] === "later") props.onMakeChart(value[0] === "make");
+        onValueChange={(value) => {
+          if (value === "make" || value === "later") props.onMakeChart(value === "make");
         }}
       >
-        <ToggleGroupItem value="make" disabled={unavailable() !== null} data-testid="chart-make">
+        <SegmentedControlItem value="make" disabled={unavailable() !== null} data-testid="chart-make">
           Make the chart now
-        </ToggleGroupItem>
-        <ToggleGroupItem value="later" data-testid="chart-later">
+        </SegmentedControlItem>
+        <SegmentedControlItem value="later" data-testid="chart-later">
           Leave it empty
-        </ToggleGroupItem>
-      </ToggleGroup>
+        </SegmentedControlItem>
+      </SegmentedControl>
       <Show
         when={props.making !== undefined}
         fallback={

@@ -83,6 +83,19 @@ describe("RecentProjects", () => {
     expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(2);
   });
 
+  it("shows a clear button while searching, which empties the search and focuses it", async () => {
+    const { user } = setup(projects);
+    const search = screen.getByRole("searchbox", { name: "Search recent projects" });
+    expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
+
+    await user.type(search, "queen");
+    await user.click(screen.getByRole("button", { name: "Clear search" }));
+    expect(search).toHaveValue("");
+    expect(search).toHaveFocus();
+    expect(within(screen.getByRole("list")).getAllByRole("button")).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: "Clear search" })).not.toBeInTheDocument();
+  });
+
   it("opens a project with Enter and removes it with Delete", async () => {
     const { actions, user } = setup(projects);
     const [first] = within(screen.getByRole("list")).getAllByRole("button");

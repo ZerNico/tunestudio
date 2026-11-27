@@ -23,7 +23,7 @@ describe("HistoryButton", () => {
         ↷
       </HistoryButton>
     ));
-    expect(screen.getByTestId("redo")).toBeDisabled();
+    expect(screen.getByTestId("redo")).toHaveAttribute("aria-disabled", "true");
   });
 });
 
@@ -40,7 +40,7 @@ describe("MergeButton", () => {
   it("merges when the selection can be merged, and is disabled otherwise", () => {
     const onMerge = vi.fn();
     const { unmount } = render(() => <MergeButton canMerge={false} onMerge={onMerge} />);
-    expect(screen.getByTestId("merge")).toBeDisabled();
+    expect(screen.getByTestId("merge")).toHaveAttribute("aria-disabled", "true");
     unmount();
     render(() => <MergeButton canMerge onMerge={onMerge} />);
     fireEvent.click(screen.getByTestId("merge"));

@@ -54,7 +54,9 @@ export function IconButton(props: {
             size="icon-sm"
             aria-label={props.label}
             aria-pressed={props.pressed === undefined ? undefined : props.pressed ? "true" : "false"}
+            // Stays focusable while disabled (aria-disabled), so keyboard users still reach its tooltip.
             disabled={props.disabled}
+            focusableWhenDisabled
             onClick={() => props.onClick()}
             data-testid={props.testid}
           >

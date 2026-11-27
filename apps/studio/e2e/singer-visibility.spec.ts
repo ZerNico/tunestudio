@@ -35,7 +35,7 @@ test("hiding the singer with the last notes leaves timeline length and seeking u
   // The synthetic audio doesn't decode, so chart notes determine the timeline's length.
   await notes.nth(3).click();
   await notes.nth(4).click({ modifiers: ["Shift"] });
-  await page.getByRole("button", { name: "Sung by P2" }).click();
+  await page.getByRole("radio", { name: "Sung by P2" }).click();
   await expect(notes.and(page.locator('[data-singer="2"]'))).toHaveCount(2);
   const time = page.getByTestId("transport-time");
   await expect(time).toContainText(" / 0:04");

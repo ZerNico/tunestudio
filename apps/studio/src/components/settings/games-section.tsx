@@ -105,7 +105,7 @@ function AddGame(props: { games: readonly Game[]; disabled: boolean; onChoose: (
           </Button>
         )}
       />
-      <DropdownMenuContent align="start" data-testid="games-add-menu">
+      <DropdownMenuContent data-testid="games-add-menu">
         <For each={props.games}>
           {(game) => (
             <DropdownMenuItem

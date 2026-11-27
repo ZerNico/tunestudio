@@ -22,7 +22,7 @@ import { sectionReached } from "~/lib/scroll-spy";
 const route = getRouteApi("/");
 
 function unsupported(name: string, hint: string) {
-  toast.add({ type: "error", title: `Can't start a project from “${name}”`, description: hint });
+  toast.error(`Can't start a project from “${name}”`, { description: hint });
 }
 
 /** The start screen: start a new project, import a song, or reopen a project. */
@@ -128,13 +128,11 @@ export default function HomeScreen() {
       show(false);
       native.recents.remove({ path: project.path }).then(
         () =>
-          toast.add({
-            type: "success",
-            title: "Removed from recents",
+          toast.success("Removed from recents", {
             description: `${project.artist}, “${project.title}”. The project file stays where it is.`,
-            actionProps: {
-              children: "Undo",
-              onClick: () => {
+            action: {
+              label: "Undo",
+              onAction: () => {
                 show(true);
                 native.recents.restore(toEntry(project)).catch((error: unknown) => {
                   show(false);
@@ -178,7 +176,7 @@ export default function HomeScreen() {
   let waiting = false;
   const takeOpenRequest = async () => {
     if (flow()) {
-      if (!waiting) toast.add({ title: "The project opens when you're done here." });
+      if (!waiting) toast("The project opens when you're done here.");
       waiting = true;
       return;
     }

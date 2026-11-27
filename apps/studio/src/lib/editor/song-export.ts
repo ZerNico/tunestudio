@@ -49,11 +49,9 @@ export function createSongExport(options: {
         setReplacing({ folder, existing: result.folder });
         return;
       }
-      toast.add({
-        type: "success",
-        title: "Exported for games",
+      toast.success("Exported for games", {
         description: [result.folder, ...result.warnings].join(" "),
-        actionProps: { children: revealLabel, onClick: () => reveal(result.folder) },
+        action: { label: revealLabel, onAction: () => reveal(result.folder) },
       });
     } catch (error) {
       toastError("Couldn't export the song", error);
@@ -90,20 +88,16 @@ export function createSongExport(options: {
         await options.saved();
         const result = await native.project.tryInGame({ id: options.project(), game });
         setGames((status) => status && { ...status, last: result.game });
-        toast.add({
-          type: "success",
-          title: `Opened in ${GAME_NAMES[result.game]}`,
+        toast.success(`Opened in ${GAME_NAMES[result.game]}`, {
           description: result.warnings.join(" ") || undefined,
         });
       } catch (error) {
         if (error instanceof GameNotFound) {
           // The menu's games may be old.
           refreshGames();
-          toast.add({
-            type: "error",
-            title,
+          toast.error(title, {
             description: errorMessage(error),
-            actionProps: { children: "Open Settings", onClick: () => options.openGameSettings() },
+            action: { label: "Open Settings", onAction: () => options.openGameSettings() },
           });
         } else {
           toastError(title, error);
@@ -139,11 +133,9 @@ export function createSongExport(options: {
         if (!path) return;
         await options.saved();
         const { warnings } = await native.project.exportUsdb({ id: options.project(), path });
-        toast.add({
-          type: "success",
-          title: "Exported for USDB",
+        toast.success("Exported for USDB", {
           description: [path, ...warnings].join(" "),
-          actionProps: { children: revealLabel, onClick: () => reveal(path) },
+          action: { label: revealLabel, onAction: () => reveal(path) },
         });
       } catch (error) {
         toastError("Couldn't export the text for USDB", error);

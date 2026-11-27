@@ -58,14 +58,16 @@ describe("song files", () => {
       "file-cover",
       "file-background",
     ]);
-    expect(screen.getByTestId("file-audio")).toHaveTextContent("Songmix.mp33.8 MB · 4:01");
+    const audio = within(screen.getByTestId("file-audio"));
+    expect(audio.getByText("Song")).toBeInTheDocument();
+    // The name may be cut off: it's a control named by the tooltip that has it in full.
+    expect(audio.getByRole("button", { name: "mix.mp3" })).toBeInTheDocument();
+    expect(audio.getByText("3.8 MB · 4:01")).toBeInTheDocument();
     expect(screen.getByTestId("file-background")).toHaveTextContent("None");
     // The song, vocals and music are only replaced, never removed.
-    expect(
-      within(screen.getByTestId("file-vocals"))
-        .getAllByRole("button")
-        .map((b) => b.textContent),
-    ).toEqual(["Replace"]);
+    const vocals = within(screen.getByTestId("file-vocals"));
+    expect(vocals.getByRole("button", { name: "Replace" })).toBeInTheDocument();
+    expect(vocals.queryByRole("button", { name: "Remove" })).toBeNull();
   });
 
   it("changes the cover in its dialog, and the background from a file", async () => {

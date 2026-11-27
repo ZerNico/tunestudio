@@ -21,6 +21,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuItemIcon,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { Input } from "~/components/ui/input";
@@ -127,14 +128,18 @@ function VersionRow(props: {
         />
         <DropdownMenuContent align="end">
           <DropdownMenuItem onSelect={() => setRenaming(true)}>
-            <PencilIcon />
+            <DropdownMenuItemIcon>
+              <PencilIcon />
+            </DropdownMenuItemIcon>
             {props.version.kind === "named" ? "Rename" : "Name and keep"}
           </DropdownMenuItem>
           <DropdownMenuItem
-            variant="destructive"
+            destructive
             onSelect={() => void props.run("Couldn't delete the version", () => props.actions.remove(props.version))}
           >
-            <Trash2Icon />
+            <DropdownMenuItemIcon>
+              <Trash2Icon />
+            </DropdownMenuItemIcon>
             Delete
           </DropdownMenuItem>
         </DropdownMenuContent>

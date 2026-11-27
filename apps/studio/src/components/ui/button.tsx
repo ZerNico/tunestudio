@@ -9,7 +9,7 @@ import { cn, stateClass } from "~/lib/utils";
  * density: 11px labels, 34px default height, lime primary.
  */
 export const buttonVariants = cva(
-  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-[11px] font-semibold whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-100 select-none disabled:pointer-events-none disabled:opacity-35 aria-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-35 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+  "group/button inline-flex shrink-0 items-center justify-center gap-2 rounded-lg border border-transparent bg-clip-padding text-[11px] font-semibold whitespace-nowrap transition-[background-color,color,border-color,box-shadow] duration-100 select-none aria-invalid:border-destructive data-disabled:pointer-events-none data-disabled:opacity-35 data-pending:cursor-progress motion-reduce:transition-none [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
   {
     variants: {
       variant: {

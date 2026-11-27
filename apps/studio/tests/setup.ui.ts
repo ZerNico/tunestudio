@@ -12,20 +12,24 @@ if (typeof globalThis.PointerEvent === "undefined") {
   globalThis.PointerEvent = class PointerEvent extends MouseEvent {} as never;
 }
 
-// jsdom lays nothing out and has no ResizeObserver; ui-sdk's popups and sliders observe sizes.
-if (typeof globalThis.ResizeObserver === "undefined") {
-  globalThis.ResizeObserver = class ResizeObserver {
-    observe() {}
-    unobserve() {}
-    disconnect() {}
-  };
-}
+// ui-sdk's development warnings (a missing name, a misnested part) fail the test instead of only logging.
+Reflect.set(globalThis, "__UI_SDK_STRICT__", true);
 
-// jsdom has no popover API, top layer or Web Animations; ui-sdk's popups use all three. These stubs
-// (from ui-sdk's testing docs) let popups render and be queried, without native popup behaviour.
-HTMLElement.prototype.showPopover ??= function () {};
-HTMLElement.prototype.hidePopover ??= function () {};
-Element.prototype.getAnimations ??= () => [];
+// jsdom lays nothing out and has no popover API, top layer or Web Animations, which ui-sdk's popups,
+// sliders and lists use. These are ui-sdk's documented stubs, assigned rather than `??=` because
+// jsdom has some of them without the parts that matter. Placement and dismissal are e2e's to check.
+HTMLElement.prototype.showPopover = function () {};
+HTMLElement.prototype.hidePopover = function () {};
+Element.prototype.getAnimations = () => [];
+Element.prototype.scrollIntoView = function () {};
+Element.prototype.checkVisibility = () => true;
+document.elementFromPoint = () => null;
+document.elementsFromPoint = () => [];
+globalThis.ResizeObserver ??= class ResizeObserver {
+  observe() {}
+  unobserve() {}
+  disconnect() {}
+};
 document.head.append(
   Object.assign(document.createElement("style"), { textContent: "[popover] { display: block !important }" }),
 );

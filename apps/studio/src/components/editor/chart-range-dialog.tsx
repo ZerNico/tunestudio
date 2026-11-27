@@ -1,4 +1,4 @@
-import { createMemo, createSignal, For, onSettled, Show, untrack } from "solid-js";
+import { createMemo, createSignal, onSettled, Show, untrack } from "solid-js";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -12,7 +12,7 @@ import {
 } from "~/components/ui/dialog";
 import { Label } from "~/components/ui/label";
 import { ProgressBar } from "~/components/ui/progress-bar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
 import { lyricLines, rangeProblem, type TimeRange } from "~/lib/chart-range";
 import { rangeScope } from "~/lib/editor/chart-range";
@@ -36,7 +36,15 @@ export function ChartRangeDialog(props: {
   const [language, setLanguage] = createSignal<string>(
     untrack(() => codeOfLanguage(props.chart.song.language[0]) ?? "en"),
   );
-  const languages = () => (LANGUAGES.includes(language()) ? LANGUAGES : [language(), ...LANGUAGES]);
+  const languageItems = createMemo(() =>
+    (LANGUAGES.includes(language()) ? LANGUAGES : [language(), ...LANGUAGES]).map((code) => ({
+      value: code,
+      label: languageName(code),
+    })),
+  );
+  const singerItems = createMemo(() =>
+    props.chart.singers.map((item) => ({ value: item.id, label: item.name || `P${item.index}` })),
+  );
   const scope = createMemo(() => rangeScope(props.chart, singer(), props.range, props.duration));
   const [text, setText] = createSignal(untrack(() => scope()?.text ?? ""));
   let edited = false;
@@ -83,46 +91,36 @@ export function ChartRangeDialog(props: {
           <div class="flex items-center gap-3">
             <Show when={props.chart.singers.length > 1}>
               <Select
+                items={singerItems()}
                 value={singer()}
                 disabled={props.job.busy()}
-                onValueChange={(value: unknown) => {
-                  if (typeof value !== "number") return;
+                onValueChange={(value: number | null) => {
+                  if (value === null) return;
                   setSinger(value);
                   props.job.clearError();
                   if (!edited) setText(rangeScope(props.chart, value, props.range, props.duration)?.text ?? "");
                 }}
               >
                 <SelectTrigger size="sm" aria-label="Singer">
-                  <SelectValue>
-                    {(state) => {
-                      const chosen = () => props.chart.singers.find((item) => item.id === state.value);
-                      return <>{chosen()?.name || `P${chosen()?.index ?? 1}`}</>;
-                    }}
-                  </SelectValue>
+                  <SelectValue />
                 </SelectTrigger>
-                <SelectContent>
-                  <For each={props.chart.singers}>
-                    {(item) => <SelectItem value={item.id}>{item.name || `P${item.index}`}</SelectItem>}
-                  </For>
-                </SelectContent>
+                <SelectContent />
               </Select>
             </Show>
             <Select
+              items={languageItems()}
               value={language()}
               disabled={props.job.busy()}
-              onValueChange={(value: unknown) => {
-                if (typeof value === "string") {
-                  setLanguage(value);
-                  props.job.clearError();
-                }
+              onValueChange={(value: string | null) => {
+                if (value === null) return;
+                setLanguage(value);
+                props.job.clearError();
               }}
             >
               <SelectTrigger size="sm" aria-label="Lyrics language">
-                <SelectValue>{(state) => <>{languageName(String(state.value))}</>}</SelectValue>
+                <SelectValue />
               </SelectTrigger>
-              <SelectContent class="min-w-40">
-                <For each={languages()}>{(code) => <SelectItem value={code}>{languageName(code)}</SelectItem>}</For>
-              </SelectContent>
+              <SelectContent class="min-w-40" />
             </Select>
           </div>
           <p class="m-0 text-xs text-popover-muted" data-testid="chart-range-scope">
@@ -136,11 +134,11 @@ export function ChartRangeDialog(props: {
               class="max-h-72 min-h-40"
               value={text()}
               disabled={props.job.busy()}
-              onInput={(event) => {
+              onValueChange={(value) => {
                 edited = true;
                 setTyped(true);
                 props.job.clearError();
-                setText(event.currentTarget.value);
+                setText(value);
               }}
             />
           </Label>

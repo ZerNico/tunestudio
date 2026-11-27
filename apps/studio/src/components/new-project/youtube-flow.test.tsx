@@ -288,7 +288,7 @@ describe("lyrics stage and saving", () => {
     expect(await screen.findByTestId("lyrics-summary")).toHaveTextContent(
       "2 lines from LRCLIB, matching the song's length",
     );
-    expect(screen.getByRole("button", { name: "Found online" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Found online" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Lyrics" })).toHaveValue(
       "We're out walking by the sea\nYou hold the light and so do I",
     );
@@ -328,7 +328,7 @@ describe("lyrics stage and saving", () => {
     await user.click(await screen.findByTestId("flow-next"));
     expect(await screen.findByTestId("chart-choice-hint")).toHaveTextContent("Next makes the notes and timing");
     expect(screen.getByRole("combobox", { name: "Language of the song" })).toHaveTextContent("English");
-    await user.click(screen.getByRole("button", { name: "Leave it empty" }));
+    await user.click(screen.getByRole("radio", { name: "Leave it empty" }));
     expect(screen.getByTestId("chart-choice-hint")).toHaveTextContent("The project starts with an empty chart.");
     // Back to the lyrics and on again keeps the choice.
     await user.click(screen.getByTestId("flow-back"));
@@ -387,13 +387,13 @@ describe("lyrics stage and saving", () => {
     expect(await screen.findByTestId("chart-choice-hint")).toHaveTextContent(
       "Choose the language the song is sung in first.",
     );
-    expect(screen.getByRole("button", { name: "Make the chart now" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("radio", { name: "Make the chart now" })).toBeDisabled();
     await user.click(screen.getByRole("combobox", { name: "Language of the song" }));
     await user.click(await screen.findByRole("option", { name: "French" }));
     expect(screen.getByTestId("chart-choice-hint")).toHaveTextContent(
       "Charts in French are new: expect to fix more syllables and timing than in English or German.",
     );
-    expect(screen.getByRole("button", { name: "Make the chart now" })).not.toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("radio", { name: "Make the chart now" })).toBeEnabled();
     await user.click(screen.getByTestId("flow-next"));
     await user.click(await screen.findByTestId("flow-next"));
     await vi.waitFor(() => expect(onOpened).toHaveBeenCalled());
@@ -412,7 +412,7 @@ describe("lyrics stage and saving", () => {
     const { user, onOpened } = setup();
     await toLyrics(user);
     expect(await screen.findByText(/Check the words and timing/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Found online" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Found online" })).toBeChecked();
     expect(screen.getByRole("textbox", { name: "Lyrics" })).toHaveValue(
       "We're out walking by the sea\nYou hold the light and so do I",
     );
@@ -433,7 +433,7 @@ describe("lyrics stage and saving", () => {
     await user.click(text);
     await user.keyboard("{Control>}{End}{/Control}{Meta>}{ArrowDown}{/Meta}{Enter}A paper boat is all I'm dreaming of");
     expect(screen.getByTestId("lyrics-summary")).toHaveTextContent("3 lines, written by you");
-    expect(screen.getByRole("button", { name: "Your own" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Your own" })).toBeChecked();
     await createProject(user);
     await vi.waitFor(() =>
       expect(native.drafts.create).toHaveBeenCalledWith(
@@ -466,8 +466,8 @@ describe("lyrics stage and saving", () => {
     await toLyrics(user);
     // Listening waits until asked; nothing else does.
     const listen = await screen.findByRole("button", { name: "Listen to the song" });
-    expect(screen.getByRole("button", { name: "Heard in the song" })).toHaveAttribute("aria-pressed", "true");
-    expect(screen.getByRole("button", { name: "Found online" })).toHaveAttribute("aria-disabled", "true");
+    expect(screen.getByRole("radio", { name: "Heard in the song" })).toBeChecked();
+    expect(screen.getByRole("radio", { name: "Found online" })).toBeDisabled();
     expect(screen.getByText(/The first time, it downloads what it needs for that \(547 MB\)\./)).toBeInTheDocument();
     expect(native.drafts.listen).not.toHaveBeenCalled();
     expect(screen.getByTestId("flow-next")).toBeEnabled();
@@ -522,7 +522,7 @@ describe("lyrics stage and saving", () => {
     await screen.findByText("2 lines from LRCLIB, matching the song's length");
     expect(native.drafts.listen).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Heard in the song" }));
+    await user.click(screen.getByRole("radio", { name: "Heard in the song" }));
     expect(screen.queryByText(/The first time/)).not.toBeInTheDocument();
     await user.click(screen.getByRole("button", { name: "Listen to the song" }));
     expect(await screen.findByText(/2 lines heard in English/)).toBeInTheDocument();
@@ -544,7 +544,7 @@ describe("lyrics stage and saving", () => {
     );
 
     // The found lyrics are still one click away.
-    await user.click(screen.getByRole("button", { name: "Found online" }));
+    await user.click(screen.getByRole("radio", { name: "Found online" }));
     expect(screen.getByRole("textbox", { name: "Lyrics" })).toHaveValue(
       "We're out walking by the sea\nYou hold the light and so do I",
     );
@@ -645,10 +645,10 @@ describe("lyrics stage and saving", () => {
     const { user } = setup();
     await toLyrics(user);
     await screen.findByText("2 lines from LRCLIB, matching the song's length");
-    await user.click(screen.getByRole("button", { name: "Heard in the song" }));
+    await user.click(screen.getByRole("radio", { name: "Heard in the song" }));
     await user.click(screen.getByRole("button", { name: "Listen to the song" }));
     await screen.findByText("Listening to the song… 10%");
-    await user.click(screen.getByRole("button", { name: "Found online" }));
+    await user.click(screen.getByRole("radio", { name: "Found online" }));
     expect(screen.getByTestId("flow-next")).toBeDisabled();
   });
 
@@ -660,7 +660,7 @@ describe("lyrics stage and saving", () => {
       .mockImplementationOnce(async () => steps([], { ...HEARD, mixed: true }));
     const { user } = setup();
     await toLyrics(user);
-    await user.click(await screen.findByRole("button", { name: "Heard in the song" }));
+    await user.click(await screen.findByRole("radio", { name: "Heard in the song" }));
     await user.click(screen.getByRole("button", { name: "Listen to the song" }));
     await user.click(await screen.findByRole("combobox", { name: "Language of the song" }));
     await user.click(await screen.findByRole("option", { name: "Several languages" }));
@@ -771,7 +771,7 @@ describe("language", () => {
       expect(screen.getByRole("combobox", { name: "Language of the song" })).toHaveTextContent("German"),
     );
     await toLyrics(user);
-    await user.click(await screen.findByRole("button", { name: "Heard in the song" }));
+    await user.click(await screen.findByRole("radio", { name: "Heard in the song" }));
     await user.click(screen.getByRole("button", { name: "Listen to the song" }));
     expect(native.drafts.listen).toHaveBeenCalledWith(
       { draftId: "draft-1", language: "de", mixed: false },
@@ -807,7 +807,7 @@ describe("language", () => {
     const { user } = setup();
     await screen.findByTestId("youtube-video");
     await toLyrics(user);
-    await user.click(await screen.findByRole("button", { name: "Heard in the song" }));
+    await user.click(await screen.findByRole("radio", { name: "Heard in the song" }));
     await user.click(screen.getByRole("button", { name: "Listen to the song" }));
     expect(await screen.findByTestId("lyrics-language-warning")).toHaveTextContent(
       "These were heard in English, but the song is sung in German",
@@ -887,7 +887,7 @@ describe("chart and finish stages", () => {
     await screen.findByTestId("finish-summary");
     await user.click(screen.getByTestId("flow-back"));
     await user.click(await screen.findByTestId("flow-back"));
-    await user.click(await screen.findByRole("button", { name: "Your own" }));
+    await user.click(await screen.findByRole("radio", { name: "Your own" }));
     await user.type(screen.getByRole("textbox", { name: "Lyrics" }), "I love you and you love me, all the way home");
     await createProject(user);
     await vi.waitFor(() => expect(onOpened).toHaveBeenCalled());
@@ -912,7 +912,7 @@ describe("chart and finish stages", () => {
       "The lyrics couldn't be matched to the vocals. You can save the project without a chart",
     );
     expect(screen.getByTestId("chart-choice")).toBeInTheDocument();
-    await user.click(screen.getByRole("button", { name: "Leave it empty" }));
+    await user.click(screen.getByRole("radio", { name: "Leave it empty" }));
     await user.click(screen.getByTestId("flow-next"));
     await user.click(await screen.findByTestId("flow-next"));
     await vi.waitFor(() => expect(onOpened).toHaveBeenCalled());

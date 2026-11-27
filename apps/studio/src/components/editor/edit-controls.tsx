@@ -13,7 +13,7 @@ import WrapTextIcon from "~icons/lucide/wrap-text";
 
 import { Button } from "~/components/ui/button";
 import { Kbd } from "~/components/ui/kbd";
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { keyOf, SHORTCUTS } from "~/lib/editor/shortcuts";
 import { type Tool, TOOLS } from "~/lib/editor/tools";
@@ -52,15 +52,12 @@ const TOOL_ICONS: Record<Tool, (props: { class?: string }) => JSX.Element> = {
 /** The tools as icons; each tooltip names it and its key. */
 export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; class?: string }) {
   return (
-    <ToggleGroup
+    <SegmentedControl
       class={props.class}
-      variant="segment"
-      size="segment-icon"
-      spacing={0.5}
       aria-label="Tool"
-      value={[props.tool]}
-      onValueChange={(value: unknown[]) => {
-        const next = TOOLS.find((entry) => entry.tool === value[0]);
+      value={props.tool}
+      onValueChange={(value) => {
+        const next = TOOLS.find((entry) => entry.tool === value);
         if (next) props.onTool(next.tool);
       }}
       data-testid="tools"
@@ -72,8 +69,9 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
             <Tooltip>
               <TooltipTrigger
                 render={(triggerProps) => (
-                  <ToggleGroupItem
+                  <SegmentedControlItem
                     {...triggerProps}
+                    size="icon"
                     class="relative"
                     value={entry.tool}
                     aria-label={entry.label}
@@ -81,7 +79,7 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
                   >
                     <Icon />
                     <KeyHint keys={entry.key} />
-                  </ToggleGroupItem>
+                  </SegmentedControlItem>
                 )}
               />
               <TooltipContent>
@@ -91,7 +89,7 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
           );
         }}
       </For>
-    </ToggleGroup>
+    </SegmentedControl>
   );
 }
 
@@ -198,8 +196,8 @@ export function LineBreakButton(props: { onAdd: () => void }) {
 }
 
 /**
- * Sung by, in a duet with notes selected: which singer sings them (neither pressed when they're both singers'), and a
- * click gives them all to the other one.
+ * Sung by, in a duet with notes selected: which singer sings them (neither checked when they're both singers'), and
+ * choosing the other one gives them all to that singer.
  */
 export function SungBySwitch(props: {
   singers: { index: number; label: string }[];
@@ -209,30 +207,27 @@ export function SungBySwitch(props: {
   return (
     <div class="ml-2 flex items-center gap-1.5" data-testid="sung-by">
       <span class="text-[11px] text-muted-foreground">Sung by</span>
-      <ToggleGroup
-        variant="segment"
-        size="segment"
-        spacing={0.5}
+      <SegmentedControl
         aria-label="Sung by"
-        value={props.sungBy.length === 1 ? [String(props.sungBy[0])] : []}
-        onValueChange={(value: unknown[]) => {
-          if (value.length > 0) props.onAssign(Number(value.at(-1)));
+        value={props.sungBy.length === 1 ? String(props.sungBy[0]) : null}
+        onValueChange={(value) => {
+          if (value !== null) props.onAssign(Number(value));
         }}
       >
         {/* Keyed: the screen makes new label objects on every edit, and a focused button must stay. */}
         <For each={props.singers} keyed={(singer) => singer.index}>
           {(singer) => (
-            <ToggleGroupItem value={String(singer().index)} aria-label={`Sung by ${singer().label}`}>
+            <SegmentedControlItem value={String(singer().index)} aria-label={`Sung by ${singer().label}`}>
               <span
                 data-singer={singer().index}
                 class="size-2 rounded-full bg-primary data-[singer=2]:bg-violet-text"
                 aria-hidden="true"
               />
               {singer().label}
-            </ToggleGroupItem>
+            </SegmentedControlItem>
           )}
         </For>
-      </ToggleGroup>
+      </SegmentedControl>
     </div>
   );
 }

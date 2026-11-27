@@ -1,13 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import {
-  Dialog as DialogPrimitive,
   DialogBackdrop as DialogPrimitiveBackdrop,
   DialogClose as DialogPrimitiveClose,
   DialogContent as DialogPrimitiveContent,
   DialogDescription as DialogPrimitiveDescription,
-  type DialogProps,
   DialogTitle as DialogPrimitiveTitle,
-  DialogTrigger as DialogPrimitiveTrigger,
 } from "@ui-sdk/solid/dialog";
 import { type ComponentProps, Show, omit } from "solid-js";
 import XIcon from "~icons/lucide/x";
@@ -17,20 +14,11 @@ import { cn, stateClass } from "~/lib/utils";
 import { Button } from "./button";
 
 /**
- * shadcn/ui Dialog on ui-sdk (modal by default, in the browser's top layer). Studio look: green-tinted
- * popover surface, 13px radius, blurred dark backdrop, header and footer separated by hairlines.
+ * shadcn/ui Dialog on ui-sdk (modal by default, in the browser's top layer): the root, trigger and close as they
+ * are. Studio look: green-tinted popover surface, 13px radius, blurred dark backdrop, header and footer separated by
+ * hairlines.
  */
-export function Dialog(props: DialogProps) {
-  return <DialogPrimitive {...props} />;
-}
-/** The button that opens the dialog. */
-export function DialogTrigger(props: ComponentProps<typeof DialogPrimitiveTrigger>) {
-  return <DialogPrimitiveTrigger {...props} />;
-}
-/** A button that closes the dialog. */
-export function DialogClose(props: ComponentProps<typeof DialogPrimitiveClose>) {
-  return <DialogPrimitiveClose {...props} />;
-}
+export { Dialog, DialogClose, DialogTrigger } from "@ui-sdk/solid/dialog";
 
 /** The blurred dark layer behind the dialog. A nested dialog has none: its parent darkens instead. */
 export function DialogOverlay(props: ComponentProps<typeof DialogPrimitiveBackdrop>) {
@@ -39,7 +27,7 @@ export function DialogOverlay(props: ComponentProps<typeof DialogPrimitiveBackdr
     <DialogPrimitiveBackdrop
       class={(state) =>
         cn(
-          "fixed inset-0 bg-gray-2-a72 backdrop-blur-[5px] duration-100 data-nested:hidden data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+          "fixed inset-0 bg-gray-2-a72 backdrop-blur-[5px] transition-opacity duration-100 data-ending-style:opacity-0 data-nested:hidden data-starting-style:opacity-0 motion-reduce:transition-none",
           stateClass(props.class, state),
         )
       }
@@ -63,7 +51,7 @@ export function DialogContent(props: DialogContentProps) {
       <DialogPrimitiveContent
         class={(state) =>
           cn(
-            "fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-50px)] w-[min(540px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[13px] border border-popover-border bg-popover text-popover-foreground shadow-[0_32px_120px_#000a] transition-[filter] duration-100 outline-none data-nested-open:brightness-[.55] data-open:animate-in data-open:fade-in-0 data-open:zoom-in-[.98] data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-[.98]",
+            "fixed top-1/2 left-1/2 flex max-h-[calc(100dvh-50px)] w-[min(540px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[13px] border border-popover-border bg-popover text-popover-foreground shadow-[0_32px_120px_#000a] transition-[opacity,scale,filter] duration-100 outline-none data-ending-style:scale-[.98] data-ending-style:opacity-0 data-nested-open:brightness-[.55] data-starting-style:scale-[.98] data-starting-style:opacity-0 motion-reduce:transition-none",
             stateClass(props.class, state),
           )
         }

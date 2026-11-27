@@ -101,7 +101,7 @@ describe("chart range dialog", () => {
       lines: ["Hello there"],
       language: "de",
     });
-    expect(await screen.findByRole("progressbar")).toHaveAttribute("value", "40");
+    expect(await screen.findByRole("progressbar")).toHaveAttribute("aria-valuenow", "40");
     await user.click(screen.getByRole("button", { name: "Stop" }));
     expect(untrack(job.busy)).toBe(false);
     expect(request.mock.calls[0]![1].aborted).toBe(true);

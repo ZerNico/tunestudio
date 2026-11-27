@@ -7,6 +7,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuItemIcon,
   DropdownMenuTrigger,
 } from "~/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
@@ -71,7 +72,7 @@ export function ProblemsMenu(props: { problems: readonly ChartProblem[]; onShow:
             />
           )}
         />
-        <DropdownMenuContent align="start" class="min-w-[260px]" data-testid="problems-menu">
+        <DropdownMenuContent class="min-w-[260px]" data-testid="problems-menu">
           <For each={props.problems} keyed={(problem) => problem.key}>
             {(problem) => (
               <DropdownMenuItem
@@ -80,7 +81,9 @@ export function ProblemsMenu(props: { problems: readonly ChartProblem[]; onShow:
                 }}
                 data-testid="problem"
               >
-                <TriangleAlertIcon class="text-warning!" />
+                <DropdownMenuItemIcon>
+                  <TriangleAlertIcon class="text-warning!" />
+                </DropdownMenuItemIcon>
                 <span class="flex-1">{problem().message}</span>
                 <span class="font-mono text-[10px] text-muted-foreground tabular-nums">
                   {formatTime(problem().start)}

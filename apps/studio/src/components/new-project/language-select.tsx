@@ -1,6 +1,6 @@
-import { For } from "solid-js";
+import { createMemo } from "solid-js";
 
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { LANGUAGES, languageName } from "~/lib/languages";
 
 /** The song's language isn't known. */
@@ -13,22 +13,24 @@ export function LanguageSelect(props: {
   disabled?: boolean;
   onChange: (language: string | null) => void;
 }) {
-  const languages = () => (props.value && !LANGUAGES.includes(props.value) ? [props.value, ...LANGUAGES] : LANGUAGES);
+  const items = createMemo(() => [
+    { value: UNKNOWN, label: "Don't know" },
+    ...(props.value && !LANGUAGES.includes(props.value) ? [props.value, ...LANGUAGES] : LANGUAGES).map((code) => ({
+      value: code,
+      label: languageName(code),
+    })),
+  ]);
   return (
     <Select
+      items={items()}
       value={props.value ?? UNKNOWN}
       disabled={props.disabled}
-      onValueChange={(value: unknown) => props.onChange(value === UNKNOWN || typeof value !== "string" ? null : value)}
+      onValueChange={(value: string | null) => props.onChange(value === UNKNOWN ? null : value)}
     >
       <SelectTrigger size="sm" aria-label="Language of the song" data-testid="song-language">
-        <SelectValue>
-          {(state) => <>{state.value === UNKNOWN ? "Don't know" : languageName(String(state.value))}</>}
-        </SelectValue>
+        <SelectValue />
       </SelectTrigger>
-      <SelectContent class="min-w-40">
-        <SelectItem value={UNKNOWN}>Don't know</SelectItem>
-        <For each={languages()}>{(code) => <SelectItem value={code}>{languageName(code)}</SelectItem>}</For>
-      </SelectContent>
+      <SelectContent class="min-w-40" />
     </Select>
   );
 }

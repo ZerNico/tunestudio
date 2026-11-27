@@ -3,7 +3,6 @@ import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js"
 import ChevronRightIcon from "~icons/lucide/chevron-right";
 import LoaderCircleIcon from "~icons/lucide/loader-circle";
 import SearchIcon from "~icons/lucide/search";
-import XIcon from "~icons/lucide/x";
 
 import { Button } from "~/components/ui/button";
 import {
@@ -14,7 +13,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupClear, InputGroupInput } from "~/components/ui/input-group";
 import { Note } from "~/components/ui/note";
 import { toastError } from "~/components/ui/toast";
 import { chromeVersion } from "~/lib/desktop";
@@ -63,7 +62,7 @@ function LicensesView(props: { onShowModels: () => void }) {
             aria-label="Search licenses"
             value={query()}
             data-testid="licenses-search"
-            onInput={(event) => setQuery(event.currentTarget.value)}
+            onValueChange={setQuery}
             onKeyDown={(event) => {
               // Esc clears the search first, then closes the dialog.
               if (event.key === "Escape" && query()) {
@@ -73,11 +72,7 @@ function LicensesView(props: { onShowModels: () => void }) {
             }}
           />
           <InputGroupAddon align="end">
-            <Show when={query()}>
-              <Button variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => setQuery("")}>
-                <XIcon />
-              </Button>
-            </Show>
+            <InputGroupClear aria-label="Clear search" />
           </InputGroupAddon>
         </InputGroup>
       </DialogHeader>

@@ -4,13 +4,14 @@
  */
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
-import CheckIcon from "~icons/lucide/check";
 
 import {
   ContextMenu,
+  ContextMenuCheckboxItem,
   ContextMenuContent,
-  ContextMenuGroup,
   ContextMenuItem,
+  ContextMenuRadioGroup,
+  ContextMenuRadioItem,
   ContextMenuSeparator,
   ContextMenuShortcut,
   ContextMenuSub,
@@ -54,6 +55,11 @@ export interface NoteMenuActions {
 
 export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Element }) {
   const [onNote, setOnNote] = createSignal(false);
+  /** The singer of every selected note, or null when the selection is both singers'. */
+  const singerOfAll = () => {
+    const [first, ...others] = props.actions.sungBy();
+    return first !== undefined && others.every((index) => index === first) ? String(first) : null;
+  };
   return (
     <ContextMenu>
       <ContextMenuTrigger
@@ -143,32 +149,27 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
             <ContextMenuSub>
               <ContextMenuSubTrigger>Sung by</ContextMenuSubTrigger>
               <ContextMenuSubContent class="min-w-[160px]">
-                <ContextMenuGroup aria-label="Sung by">
+                {/* Nothing is checked while the selection is both singers'. */}
+                <ContextMenuRadioGroup
+                  aria-label="Sung by"
+                  value={singerOfAll()}
+                  onValueChange={(value) => {
+                    props.actions.assign(Number(value));
+                  }}
+                >
                   <For each={props.actions.singers()}>
-                    {(singer) => {
-                      const only = () => props.actions.sungBy().every((index) => index === singer.index);
-                      return (
-                        <ContextMenuItem
-                          role="menuitemradio"
-                          aria-checked={only() ? "true" : "false"}
-                          onSelect={() => {
-                            props.actions.assign(singer.index);
-                          }}
-                        >
-                          <span
-                            data-singer={singer.index}
-                            class="size-2 rounded-full bg-primary data-[singer=2]:bg-violet-text"
-                            aria-hidden="true"
-                          />
-                          {singer.label}
-                          <Show when={only()}>
-                            <CheckIcon class="ml-auto size-3 text-primary" aria-hidden="true" />
-                          </Show>
-                        </ContextMenuItem>
-                      );
-                    }}
+                    {(singer) => (
+                      <ContextMenuRadioItem value={String(singer.index)} closeOnSelect>
+                        <span
+                          data-singer={singer.index}
+                          class="size-2 rounded-full bg-primary data-[singer=2]:bg-violet-text"
+                          aria-hidden="true"
+                        />
+                        {singer.label}
+                      </ContextMenuRadioItem>
+                    )}
                   </For>
-                </ContextMenuGroup>
+                </ContextMenuRadioGroup>
               </ContextMenuSubContent>
             </ContextMenuSub>
             <ContextMenuItem
@@ -183,20 +184,17 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
           <ContextMenuSeparator />
           <For each={NOTE_FLAGS}>
             {(item) => (
-              // A plain row with the tick by its name: a check item keeps a column free for the tick on every row.
-              <ContextMenuItem
-                role="menuitemcheckbox"
-                aria-checked={props.actions.flagOn(item.flag) ? "true" : "false"}
-                onSelect={() => {
+              <ContextMenuCheckboxItem
+                value={item.flag}
+                checked={props.actions.flagOn(item.flag)}
+                onCheckedChange={() => {
                   props.actions.toggleFlag(item.flag);
                 }}
+                closeOnSelect
               >
                 {item.label}
-                <Show when={props.actions.flagOn(item.flag)}>
-                  <CheckIcon class="size-3 text-primary" aria-hidden="true" />
-                </Show>
                 <ContextMenuShortcut>{item.key}</ContextMenuShortcut>
-              </ContextMenuItem>
+              </ContextMenuCheckboxItem>
             )}
           </For>
           <ContextMenuSeparator />
@@ -226,7 +224,7 @@ export function NoteMenu(props: { actions: NoteMenuActions; children: JSX.Elemen
           </ContextMenuItem>
           <ContextMenuSeparator />
           <ContextMenuItem
-            variant="destructive"
+            destructive
             onSelect={() => {
               props.actions.remove();
             }}

@@ -71,7 +71,7 @@ export function DropOverlay(props: { visible: boolean }) {
       <div
         aria-hidden="true"
         data-testid="drop-overlay"
-        class="pointer-events-none fixed inset-0 z-[90] flex animate-in items-center justify-center bg-gray-2-a72 p-6 backdrop-blur-[3px] duration-100 fade-in-0"
+        class="pointer-events-none fixed inset-0 z-[90] flex items-center justify-center bg-gray-2-a72 p-6 backdrop-blur-[3px] transition-opacity duration-100 motion-reduce:transition-none starting:opacity-0"
       >
         <div class="flex size-full flex-col items-center justify-center gap-4 rounded-2xl border-2 border-dashed border-primary-line bg-primary/3">
           <div class="flex items-center gap-3 text-primary">

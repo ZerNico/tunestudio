@@ -2,7 +2,6 @@ import { Outlet } from "@tanstack/solid-router";
 import { onSettled } from "solid-js";
 
 import { Toaster } from "~/components/ui/toast";
-import { TooltipProvider } from "~/components/ui/tooltip";
 import { platform } from "~/lib/desktop";
 import { listenForEditCommands } from "~/lib/edit-commands";
 import { native } from "~/lib/native/client";
@@ -27,7 +26,7 @@ function newWindowKey(event: KeyboardEvent) {
 }
 
 /**
- * App shell around every route: tooltips, toasts, the Edit menu's Undo and Redo, a new window's key, the mouse's back
+ * App shell around every route: toasts, the Edit menu's Undo and Redo, a new window's key, the mouse's back
  * and forward buttons doing nothing, the release-build right-click policy, and a newer release's toast.
  */
 export default function RootScreen() {
@@ -57,10 +56,9 @@ export default function RootScreen() {
   }
 
   return (
-    <TooltipProvider>
-      <Toaster>
-        <Outlet />
-      </Toaster>
-    </TooltipProvider>
+    <>
+      <Outlet />
+      <Toaster />
+    </>
   );
 }

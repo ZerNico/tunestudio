@@ -1,13 +1,10 @@
 import type { JSX } from "@solidjs/web";
 import {
-  Dialog as SheetPrimitive,
   DialogBackdrop as SheetPrimitiveBackdrop,
   DialogClose as SheetPrimitiveClose,
   DialogContent as SheetPrimitiveContent,
   DialogDescription as SheetPrimitiveDescription,
-  type DialogProps as SheetProps,
   DialogTitle as SheetPrimitiveTitle,
-  DialogTrigger as SheetPrimitiveTrigger,
 } from "@ui-sdk/solid/dialog";
 import { type ComponentProps, Show, omit } from "solid-js";
 import XIcon from "~icons/lucide/x";
@@ -18,19 +15,10 @@ import { Button } from "./button";
 
 /**
  * shadcn/ui Sheet: a modal side panel on ui-sdk's Dialog (focus trap, Escape/outside dismissal, focus
- * return to the opener). Dialog rather than Drawer: a desktop panel that slides in, with no swiping.
+ * return to the opener), whose root, trigger and close it uses as they are. Dialog rather than Drawer: a desktop
+ * panel that slides in, with no swiping or snap points.
  */
-export function Sheet(props: SheetProps) {
-  return <SheetPrimitive {...props} />;
-}
-/** The button that opens the sheet. */
-export function SheetTrigger(props: ComponentProps<typeof SheetPrimitiveTrigger>) {
-  return <SheetPrimitiveTrigger {...props} />;
-}
-/** A button that closes the sheet. */
-export function SheetClose(props: ComponentProps<typeof SheetPrimitiveClose>) {
-  return <SheetPrimitiveClose {...props} />;
-}
+export { Dialog as Sheet, DialogClose as SheetClose, DialogTrigger as SheetTrigger } from "@ui-sdk/solid/dialog";
 
 /** The dark layer behind the sheet. */
 export function SheetOverlay(props: ComponentProps<typeof SheetPrimitiveBackdrop>) {
@@ -39,7 +27,7 @@ export function SheetOverlay(props: ComponentProps<typeof SheetPrimitiveBackdrop
     <SheetPrimitiveBackdrop
       class={(state) =>
         cn(
-          "fixed inset-0 bg-gray-2-a60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0",
+          "fixed inset-0 bg-gray-2-a60 transition-opacity duration-150 data-ending-style:opacity-0 data-starting-style:opacity-0 motion-reduce:transition-none",
           stateClass(props.class, state),
         )
       }
@@ -64,7 +52,7 @@ export function SheetContent(props: SheetContentProps) {
         data-side={props.side ?? "right"}
         class={(state) =>
           cn(
-            "fixed flex flex-col bg-gray-12 text-popover-foreground shadow-[-24px_0_80px_#0009] transition-transform duration-[180ms] ease-out outline-none",
+            "fixed flex flex-col bg-gray-12 text-popover-foreground shadow-[-24px_0_80px_#0009] transition-transform duration-[180ms] ease-out outline-none motion-reduce:transition-none",
             "data-[side=right]:inset-y-0 data-[side=right]:right-0 data-[side=right]:w-[min(380px,100vw)] data-[side=right]:border-l data-[side=right]:border-sage-29 data-[side=right]:data-ending-style:translate-x-full data-[side=right]:data-starting-style:translate-x-full",
             "data-[side=left]:inset-y-0 data-[side=left]:left-0 data-[side=left]:w-[min(380px,100vw)] data-[side=left]:border-r data-[side=left]:border-sage-29 data-[side=left]:data-ending-style:-translate-x-full data-[side=left]:data-starting-style:-translate-x-full",
             "data-[side=top]:inset-x-0 data-[side=top]:top-0 data-[side=top]:border-b data-[side=top]:data-ending-style:-translate-y-full data-[side=top]:data-starting-style:-translate-y-full",

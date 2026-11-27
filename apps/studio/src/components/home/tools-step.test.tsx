@@ -31,7 +31,7 @@ describe("ToolsStep", () => {
     render(() => <ToolsStep onReady={onReady} />);
 
     expect(await screen.findByText("Downloading FFmpeg… 15 MB of 60 MB")).toBeInTheDocument();
-    expect(screen.getByRole("progressbar", { name: "Download tools progress" })).toHaveValue(25);
+    expect(screen.getByRole("progressbar", { name: "Download tools progress" })).toHaveAttribute("aria-valuenow", "25");
     open();
     await vi.waitFor(() => expect(onReady).toHaveBeenCalledOnce());
     expect(screen.queryByTestId("tools-progress")).toBeNull();

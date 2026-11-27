@@ -37,9 +37,10 @@ beforeEach(() => {
 
 function setup() {
   render(() => (
-    <Toaster>
+    <>
       <GamesSection />
-    </Toaster>
+      <Toaster />
+    </>
   ));
   return userEvent.setup();
 }

@@ -13,7 +13,7 @@ import { Button } from "~/components/ui/button";
 import { Label } from "~/components/ui/label";
 import { Note } from "~/components/ui/note";
 import { ProgressBar } from "~/components/ui/progress-bar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Switch as Toggle } from "~/components/ui/switch";
 import { formatFileSize } from "~/lib/format";
 import { native } from "~/lib/native/client";
@@ -339,18 +339,17 @@ function SongSummary(props: {
             Chart
           </span>
           <Select
+            items={[...props.inspection.charts]}
             value={props.inspection.chart}
             disabled={props.locked}
-            onValueChange={(value: unknown) => {
-              if (typeof value === "string" && value !== props.inspection.chart) props.onChart(value);
+            onValueChange={(value: string | null) => {
+              if (value !== null && value !== props.inspection.chart) props.onChart(value);
             }}
           >
             <SelectTrigger class="w-full" aria-labelledby="song-chart">
               <SelectValue />
             </SelectTrigger>
-            <SelectContent>
-              <For each={props.inspection.charts}>{(chart) => <SelectItem value={chart}>{chart}</SelectItem>}</For>
-            </SelectContent>
+            <SelectContent />
           </Select>
         </div>
       </Show>

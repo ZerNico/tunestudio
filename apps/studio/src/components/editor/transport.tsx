@@ -15,9 +15,9 @@ import ZoomInIcon from "~icons/lucide/zoom-in";
 import ZoomOutIcon from "~icons/lucide/zoom-out";
 
 import { Button } from "~/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Slider } from "~/components/ui/slider";
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { type Playback, SOURCE_LABELS, type Speed, SPEEDS } from "~/lib/editor/playback";
 import type { Volumes } from "~/lib/editor/prefs";
@@ -26,7 +26,7 @@ import { formatTime } from "~/lib/editor/view";
 
 import { IconButton, KeyHint } from "./icon-button";
 
-const speedLabel = (speed: number) => `${speed}×`;
+const SPEED_ITEMS = SPEEDS.map((speed) => ({ value: speed, label: `${speed}×` }));
 
 /** A volume slider in the bar (its percentage in its tooltip). */
 function InlineVolume(props: {
@@ -177,26 +177,23 @@ export function Transport(props: {
       <div class="h-4 w-px bg-bar-border" aria-hidden="true" />
       <div class="flex items-center gap-1">
         <Show when={props.playback.available.length > 1}>
-          <ToggleGroup
-            variant="segment"
-            size="segment"
-            spacing={0.5}
+          <SegmentedControl
             aria-label="Listen to"
             class="mr-1"
-            value={props.playback.source() ? [props.playback.source()!] : []}
-            onValueChange={(value: unknown[]) => {
-              const next = props.playback.available.find((source) => source === value[0]);
+            value={props.playback.source() ?? null}
+            onValueChange={(value) => {
+              const next = props.playback.available.find((source) => source === value);
               if (next) props.playback.setSource(next);
             }}
           >
             <For each={props.playback.available}>
               {(source) => (
-                <ToggleGroupItem value={source} data-testid={`source-${source}`}>
+                <SegmentedControlItem value={source} data-testid={`source-${source}`}>
                   {SOURCE_LABELS[source]}
-                </ToggleGroupItem>
+                </SegmentedControlItem>
               )}
             </For>
-          </ToggleGroup>
+          </SegmentedControl>
         </Show>
         <IconButton
           label="Loop"
@@ -209,7 +206,7 @@ export function Transport(props: {
           <RepeatIcon />
         </IconButton>
         <Select
-          items={SPEEDS.map((speed) => ({ value: speed, label: speedLabel(speed) }))}
+          items={SPEED_ITEMS}
           value={props.playback.speed()}
           onValueChange={(value: Speed | null) => {
             if (value !== null) props.playback.setSpeed(value);
@@ -218,9 +215,7 @@ export function Transport(props: {
           <SelectTrigger variant="ghost" size="sm" class="w-[62px]" aria-label="Speed" data-testid="speed">
             <SelectValue />
           </SelectTrigger>
-          <SelectContent>
-            <For each={SPEEDS}>{(speed) => <SelectItem value={speed}>{speedLabel(speed)}</SelectItem>}</For>
-          </SelectContent>
+          <SelectContent />
         </Select>
         <IconButton label={props.volumes.song === 0 ? "Unmute" : "Mute"} onClick={toggleMute} testid="mute">
           <Show when={props.volumes.song === 0} fallback={<Volume2Icon />}>

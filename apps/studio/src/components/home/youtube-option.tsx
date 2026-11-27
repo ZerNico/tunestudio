@@ -50,7 +50,7 @@ export function YoutubeOption(props: { onStart: (url: string, videoId: string) =
             aria-describedby="youtube-status"
             value={url()}
             data-testid="youtube-url"
-            onInput={(event) => setUrl(event.currentTarget.value)}
+            onValueChange={setUrl}
             onPaste={(event) => {
               const text = event.clipboardData?.getData("text") ?? "";
               if (parseYoutubeVideoId(text)) {

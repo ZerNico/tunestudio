@@ -8,6 +8,7 @@ import { cn, stateClass } from "~/lib/utils";
 
 import {
   menuCheckItemClass,
+  menuIndicatorClass,
   menuItemClass,
   menuLabelClass,
   menuPopupClass,
@@ -19,147 +20,97 @@ import {
  * shadcn/ui DropdownMenu on ui-sdk's Menu. The content renders in the browser's top layer, so there is no portal
  * or positioner: placement props go on `DropdownMenuContent`. Items run `onSelect` (or the menu's `onAction`).
  */
-export function DropdownMenu(props: MenuPrimitive.MenuProps) {
-  return <MenuPrimitive.Menu {...props} />;
-}
+export const DropdownMenu = MenuPrimitive.Menu;
 
 /** The button that opens the menu. */
-export function DropdownMenuTrigger(props: ComponentProps<typeof MenuPrimitive.MenuTrigger>) {
-  return <MenuPrimitive.MenuTrigger {...props} />;
-}
+export const DropdownMenuTrigger = MenuPrimitive.MenuTrigger;
 
 export type DropdownMenuContentProps = ComponentProps<typeof MenuPrimitive.MenuContent>;
 
-/** The menu's popup, below the trigger and aligned to its start by default. */
+/** The menu's popup, below the trigger and aligned to its start unless `side` and `align` say otherwise. */
 export function DropdownMenuContent(props: DropdownMenuContentProps) {
-  const rest = omit(props, "class", "side", "sideOffset", "align", "alignOffset");
-  return (
-    <MenuPrimitive.MenuContent
-      align={props.align ?? "start"}
-      alignOffset={props.alignOffset ?? 0}
-      side={props.side ?? "bottom"}
-      sideOffset={props.sideOffset ?? 4}
-      class={(state) => cn(menuPopupClass, stateClass(props.class, state))}
-      {...rest}
-    />
-  );
+  const rest = omit(props, "class");
+  return <MenuPrimitive.MenuContent class={(state) => cn(menuPopupClass, stateClass(props.class, state))} {...rest} />;
 }
 
 /** A group of items, named by a `DropdownMenuLabel` or `aria-label`. */
-export function DropdownMenuGroup(props: ComponentProps<typeof MenuPrimitive.MenuGroup>) {
-  return <MenuPrimitive.MenuGroup {...props} />;
-}
+export const DropdownMenuGroup = MenuPrimitive.MenuGroup;
 
 /** A group's heading. */
-export function DropdownMenuLabel(props: ComponentProps<typeof MenuPrimitive.MenuGroupLabel> & { inset?: boolean }) {
-  const rest = omit(props, "class", "inset");
+export function DropdownMenuLabel(props: ComponentProps<typeof MenuPrimitive.MenuGroupLabel>) {
+  const rest = omit(props, "class");
   return (
-    <MenuPrimitive.MenuGroupLabel
-      data-inset={props.inset ? "" : undefined}
-      class={(state) => cn(menuLabelClass, stateClass(props.class, state))}
-      {...rest}
-    />
+    <MenuPrimitive.MenuGroupLabel class={(state) => cn(menuLabelClass, stateClass(props.class, state))} {...rest} />
   );
 }
 
 /**
- * An action, run by `onSelect`. `variant="destructive"` marks it as dangerous, like Delete. A handler that
- * returns a Promise keeps the menu open and the item pending until it settles, so fire-and-forget work uses a
- * block body.
+ * An action, run by `onSelect`; `destructive` marks it as dangerous, like Delete. A handler that returns a Promise
+ * keeps the menu open and the item pending until it settles, so fire-and-forget work uses a block body.
  */
-export function DropdownMenuItem(
-  props: ComponentProps<typeof MenuPrimitive.MenuItem> & { inset?: boolean; variant?: "default" | "destructive" },
-) {
-  const rest = omit(props, "class", "inset", "variant");
-  return (
-    <MenuPrimitive.MenuItem
-      data-inset={props.inset ? "" : undefined}
-      data-variant={props.variant ?? "default"}
-      destructive={props.variant === "destructive"}
-      class={(state) => cn(menuItemClass, stateClass(props.class, state))}
-      {...rest}
-    />
-  );
+export function DropdownMenuItem(props: ComponentProps<typeof MenuPrimitive.MenuItem>) {
+  const rest = omit(props, "class");
+  return <MenuPrimitive.MenuItem class={(state) => cn(menuItemClass, stateClass(props.class, state))} {...rest} />;
+}
+
+/** A decorative icon in an item, which screen readers and typeahead skip. */
+export function DropdownMenuItemIcon(props: ComponentProps<typeof MenuPrimitive.MenuItemIcon>) {
+  const rest = omit(props, "class");
+  return <MenuPrimitive.MenuItemIcon class={(state) => cn("flex", stateClass(props.class, state))} {...rest} />;
 }
 
 /** A submenu: holds a `DropdownMenuSubTrigger` and a `DropdownMenuSubContent`. */
-export function DropdownMenuSub(props: ComponentProps<typeof MenuPrimitive.MenuSub>) {
-  return <MenuPrimitive.MenuSub {...props} />;
-}
+export const DropdownMenuSub = MenuPrimitive.MenuSub;
 
 /** The item that opens its submenu, with a chevron. */
-export function DropdownMenuSubTrigger(
-  props: ComponentProps<typeof MenuPrimitive.MenuSubTrigger> & { inset?: boolean },
-) {
-  const rest = omit(props, "class", "inset", "children");
+export function DropdownMenuSubTrigger(props: ComponentProps<typeof MenuPrimitive.MenuSubTrigger>) {
+  const rest = omit(props, "class", "children");
   return (
     <MenuPrimitive.MenuSubTrigger
-      data-inset={props.inset ? "" : undefined}
       class={(state) => cn(menuItemClass, "data-open:bg-sage-23", stateClass(props.class, state))}
       {...rest}
     >
       {props.children as JSX.Element}
-      <ChevronRightIcon class="ml-auto" />
+      <MenuPrimitive.MenuItemIcon mirror class="ml-auto flex">
+        <ChevronRightIcon />
+      </MenuPrimitive.MenuItemIcon>
     </MenuPrimitive.MenuSubTrigger>
   );
 }
 
-/** The submenu's popup, beside its trigger. */
+/** The submenu's popup, beside its trigger with its first item level with it. */
 export function DropdownMenuSubContent(props: DropdownMenuContentProps) {
-  const rest = omit(props, "class", "side", "sideOffset", "align", "alignOffset");
+  const rest = omit(props, "class");
   return (
-    <MenuPrimitive.MenuSubContent
-      align={props.align ?? "start"}
-      alignOffset={props.alignOffset}
-      side={props.side ?? "right"}
-      sideOffset={props.sideOffset ?? 4}
-      class={(state) => cn(menuPopupClass, stateClass(props.class, state))}
-      {...rest}
-    />
+    <MenuPrimitive.MenuSubContent class={(state) => cn(menuPopupClass, stateClass(props.class, state))} {...rest} />
   );
 }
 
-/** An item that checks and unchecks an option; `value` names it in the menu's `onCheckedChange`. */
-export function DropdownMenuCheckboxItem(
-  props: ComponentProps<typeof MenuPrimitive.MenuCheckboxItem> & { inset?: boolean },
-) {
-  const rest = omit(props, "class", "inset", "children");
+/** An item that checks and unchecks an option, with a tick by its name while checked. */
+export function DropdownMenuCheckboxItem(props: ComponentProps<typeof MenuPrimitive.MenuCheckboxItem>) {
+  const rest = omit(props, "class", "children");
   return (
-    <MenuPrimitive.MenuCheckboxItem
-      data-inset={props.inset ? "" : undefined}
-      class={(state) => cn(menuCheckItemClass, stateClass(props.class, state))}
-      {...rest}
-    >
-      <span class="pointer-events-none absolute right-2 flex items-center">
-        <MenuPrimitive.MenuItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.MenuItemIndicator>
-      </span>
+    <MenuPrimitive.MenuCheckboxItem class={(state) => cn(menuCheckItemClass, stateClass(props.class, state))} {...rest}>
       {props.children as JSX.Element}
+      <MenuPrimitive.MenuItemIndicator class={menuIndicatorClass}>
+        <CheckIcon />
+      </MenuPrimitive.MenuItemIndicator>
     </MenuPrimitive.MenuCheckboxItem>
   );
 }
 
 /** Radio items that share one value. */
-export function DropdownMenuRadioGroup(props: ComponentProps<typeof MenuPrimitive.MenuRadioGroup>) {
-  return <MenuPrimitive.MenuRadioGroup {...props} />;
-}
+export const DropdownMenuRadioGroup = MenuPrimitive.MenuRadioGroup;
 
-/** An item in a `DropdownMenuRadioGroup`. */
-export function DropdownMenuRadioItem(props: ComponentProps<typeof MenuPrimitive.MenuRadioItem> & { inset?: boolean }) {
-  const rest = omit(props, "class", "inset", "children");
+/** An item in a `DropdownMenuRadioGroup`, with a tick by its name while it's the group's value. */
+export function DropdownMenuRadioItem(props: ComponentProps<typeof MenuPrimitive.MenuRadioItem>) {
+  const rest = omit(props, "class", "children");
   return (
-    <MenuPrimitive.MenuRadioItem
-      data-inset={props.inset ? "" : undefined}
-      class={(state) => cn(menuCheckItemClass, stateClass(props.class, state))}
-      {...rest}
-    >
-      <span class="pointer-events-none absolute right-2 flex items-center">
-        <MenuPrimitive.MenuItemIndicator>
-          <CheckIcon />
-        </MenuPrimitive.MenuItemIndicator>
-      </span>
+    <MenuPrimitive.MenuRadioItem class={(state) => cn(menuCheckItemClass, stateClass(props.class, state))} {...rest}>
       {props.children as JSX.Element}
+      <MenuPrimitive.MenuItemIndicator class={menuIndicatorClass}>
+        <CheckIcon />
+      </MenuPrimitive.MenuItemIndicator>
     </MenuPrimitive.MenuRadioItem>
   );
 }
@@ -172,8 +123,13 @@ export function DropdownMenuSeparator(props: ComponentProps<typeof MenuPrimitive
   );
 }
 
-/** The keys of an item's shortcut, as text at the item's end. */
-export function DropdownMenuShortcut(props: JSX.HTMLAttributes<HTMLSpanElement>) {
+/**
+ * An item's keys as the app shows them (`keyOf`), hidden from screen readers. Display only: the app's own key
+ * handlers run them. ui-sdk's item `shortcut` formats keys its own way, so it isn't used for these.
+ */
+export function DropdownMenuShortcut(props: ComponentProps<typeof MenuPrimitive.MenuShortcut>) {
   const rest = omit(props, "class");
-  return <span data-slot="dropdown-menu-shortcut" class={cn(menuShortcutClass, props.class as string)} {...rest} />;
+  return (
+    <MenuPrimitive.MenuShortcut class={(state) => cn(menuShortcutClass, stateClass(props.class, state))} {...rest} />
+  );
 }

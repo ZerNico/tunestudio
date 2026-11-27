@@ -56,10 +56,10 @@ describe("Transport", () => {
       playback = createPlayback({ audio: "a", vocals: "v", instrumental: "i" });
       return <Transport playback={playback} {...rest} />;
     });
-    expect(screen.getByRole("button", { name: "Song" })).toHaveAttribute("aria-pressed", "true");
-    await user.click(screen.getByRole("button", { name: "Vocals" }));
+    expect(screen.getByRole("radio", { name: "Song" })).toBeChecked();
+    await user.click(screen.getByRole("radio", { name: "Vocals" }));
     expect(playback.source()).toBe("vocals");
-    expect(screen.getByRole("button", { name: "Vocals" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("radio", { name: "Vocals" })).toBeChecked();
   });
 
   it("changes the speed, and turns tones on", async () => {
@@ -71,7 +71,7 @@ describe("Transport", () => {
       return <Transport playback={playback} {...rest} onTones={onTones} />;
     });
     // One source: nothing to switch.
-    expect(screen.queryByRole("group", { name: "Listen to" })).toBeNull();
+    expect(screen.queryByRole("radiogroup", { name: "Listen to" })).toBeNull();
     await user.click(screen.getByTestId("speed"));
     await user.click(await screen.findByRole("option", { name: "0.5×" }));
     expect(playback.speed()).toBe(0.5);

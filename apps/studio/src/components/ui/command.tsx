@@ -1,13 +1,13 @@
 import type { JSX } from "@solidjs/web";
 import {
-  Command as CommandPrimitive,
   CommandEmpty as CommandEmptyPrimitive,
   CommandGroup as CommandGroupPrimitive,
   CommandGroupLabel as CommandGroupLabelPrimitive,
   CommandInput as CommandInputPrimitive,
+  CommandItemIcon as CommandItemIconPrimitive,
   CommandItem as CommandItemPrimitive,
+  CommandItemText as CommandItemTextPrimitive,
   CommandList as CommandListPrimitive,
-  type CommandProps,
   CommandSeparator as CommandSeparatorPrimitive,
   CommandShortcut as CommandShortcutPrimitive,
 } from "@ui-sdk/solid/command";
@@ -16,20 +16,15 @@ import SearchIcon from "~icons/lucide/search";
 
 import { cn, stateClass } from "~/lib/utils";
 
-export type { CommandProps };
-
 /**
- * shadcn/ui Command on ui-sdk's Command: a search field (a combobox) over an always-open listbox
- * whose first match is highlighted. Run commands with `onAction(value)` here or `onSelect` on an
- * item. Styling follows shadcn's command (rounded rows, muted shortcuts) in the studio palette.
+ * ui-sdk's Command, as it is: a search field over an always-open list of commands whose best match is highlighted.
+ * Run commands with `onAction(value)`, or give it `items` as data. The parts below style it in the studio palette.
  */
-export function Command(props: CommandProps) {
-  return <CommandPrimitive {...props} />;
-}
+export { Command, type CommandProps } from "@ui-sdk/solid/command";
 
 export type CommandInputProps = ComponentProps<typeof CommandInputPrimitive> & { trailing?: JSX.Element };
 
-/** The search field, with a search icon and an optional `trailing` element in its frame. */
+/** The search field, with a search icon and an optional `trailing` element in its frame. Name it with `aria-label`. */
 export function CommandInput(props: CommandInputProps) {
   const rest = omit(props, "class", "trailing");
   return (
@@ -41,7 +36,7 @@ export function CommandInput(props: CommandInputProps) {
       <CommandInputPrimitive
         class={(state) =>
           cn(
-            "w-full flex-1 border-0 bg-transparent py-[3px] text-[12px] text-foreground outline-hidden placeholder:text-muted-foreground focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50",
+            "w-full flex-1 border-0 bg-transparent py-[3px] text-[12px] text-foreground outline-hidden placeholder:text-muted-foreground disabled:cursor-not-allowed disabled:opacity-50",
             stateClass(props.class, state),
           )
         }
@@ -52,7 +47,7 @@ export function CommandInput(props: CommandInputProps) {
   );
 }
 
-/** The results listbox. */
+/** The commands' listbox; it scrolls the highlighted command into view. */
 export function CommandList(props: ComponentProps<typeof CommandListPrimitive>) {
   const rest = omit(props, "class");
   return (
@@ -83,10 +78,7 @@ export function CommandEmpty(props: ComponentProps<typeof CommandEmptyPrimitive>
 export function CommandGroup(props: ComponentProps<typeof CommandGroupPrimitive>) {
   const rest = omit(props, "class");
   return (
-    <CommandGroupPrimitive
-      class={(state) => cn("overflow-hidden p-1 text-foreground", stateClass(props.class, state))}
-      {...rest}
-    />
+    <CommandGroupPrimitive class={(state) => cn("p-1 text-foreground", stateClass(props.class, state))} {...rest} />
   );
 }
 
@@ -112,16 +104,48 @@ export function CommandSeparator(props: ComponentProps<typeof CommandSeparatorPr
   );
 }
 
-/** A command: Enter while highlighted, or a click, runs it (`onSelect`, then the root's `onAction`). */
+/**
+ * A command: Enter while highlighted, a click or its `shortcut` runs it (`onSelect`, then the root's `onAction`).
+ * A returned Promise keeps it pending (`data-pending`).
+ */
 export function CommandItem(props: ComponentProps<typeof CommandItemPrimitive>) {
   const rest = omit(props, "class");
   return (
     <CommandItemPrimitive
       class={(state) =>
         cn(
-          "group/command-item relative my-0.5 flex w-full cursor-default items-center gap-[13px] rounded-[7px] border border-transparent p-3 text-left outline-hidden select-none data-highlighted:border-lime-38 data-highlighted:bg-sage-23 data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg]:text-lime-70",
+          "group/command-item relative my-0.5 flex w-full cursor-default items-center gap-[13px] rounded-[7px] border border-transparent p-3 text-left outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:border-lime-38 data-highlighted:bg-sage-23 data-pending:cursor-progress",
           stateClass(props.class, state),
         )
+      }
+      {...rest}
+    />
+  );
+}
+
+/** An icon in a command, skipped by screen readers and the search. */
+export function CommandItemIcon(props: ComponentProps<typeof CommandItemIconPrimitive>) {
+  const rest = omit(props, "class");
+  return (
+    <CommandItemIconPrimitive
+      class={(state) =>
+        cn(
+          "flex shrink-0 text-lime-70 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4",
+          stateClass(props.class, state),
+        )
+      }
+      {...rest}
+    />
+  );
+}
+
+/** A command's text, with what the search matched marked. */
+export function CommandItemText(props: ComponentProps<typeof CommandItemTextPrimitive>) {
+  const rest = omit(props, "class");
+  return (
+    <CommandItemTextPrimitive
+      class={(state) =>
+        cn("min-w-0 truncate [&_mark]:bg-transparent [&_mark]:text-primary-text", stateClass(props.class, state))
       }
       {...rest}
     />

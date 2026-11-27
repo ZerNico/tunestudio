@@ -191,7 +191,7 @@ export function SingerSwitch(props: {
                 <ContextMenuItem onSelect={() => setRenaming(singer().id)}>Rename</ContextMenuItem>
                 <ContextMenuSeparator />
                 <ContextMenuItem
-                  variant="destructive"
+                  destructive
                   disabled={props.busy}
                   onSelect={() => {
                     remove(singer());

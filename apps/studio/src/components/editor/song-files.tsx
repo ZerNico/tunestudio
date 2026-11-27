@@ -6,7 +6,7 @@
  * be separated from the song again. None of this is part of undo.
  */
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createSignal, For, omit, onSettled, Show } from "solid-js";
 import FileAudioIcon from "~icons/lucide/file-audio";
 import FileVideoIcon from "~icons/lucide/file-video";
 import ImageIcon from "~icons/lucide/image";
@@ -106,14 +106,7 @@ function Row(props: { role: MediaRole; media: ProjectMedia | null; actions?: JSX
       <Show when={props.media} fallback={<span class="text-muted-foreground">None</span>}>
         {(media) => (
           <span class="flex min-w-0 items-baseline gap-3">
-            <Tooltip>
-              <TooltipTrigger
-                render={(triggerProps: JSX.HTMLAttributes<HTMLSpanElement>) => (
-                  <FileName {...triggerProps} name={media().fileName} />
-                )}
-              />
-              <TooltipContent>{media().fileName}</TooltipContent>
-            </Tooltip>
+            <FileName name={media().fileName} />
             <span class="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
               {formatFileSize(media().size)}
               {duration() === null ? "" : ` · ${formatDuration(duration()!)}`}
@@ -126,11 +119,40 @@ function Row(props: { role: MediaRole; media: ProjectMedia | null; actions?: JSX
   );
 }
 
-function FileName(props: JSX.HTMLAttributes<HTMLSpanElement> & { name: string }) {
+/** A file's name, cut off to fit, with the whole name in a tooltip while it doesn't (ui-sdk's truncated text). */
+function FileName(props: { name: string }) {
+  let text: HTMLSpanElement | undefined;
   return (
-    <span {...props} class="truncate font-mono text-[10.5px] text-foreground">
-      {props.name}
-    </span>
+    <Tooltip
+      type="label"
+      onOpenChange={(open, details) => {
+        if (open && text && text.scrollWidth <= text.clientWidth) details.cancel();
+      }}
+    >
+      <TooltipTrigger
+        render={(triggerProps) => (
+          <FileNameButton {...triggerProps} name={props.name} textRef={(element) => (text = element)} />
+        )}
+      />
+      <TooltipContent>{props.name}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+function FileNameButton(
+  props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & { name: string; textRef: (element: HTMLSpanElement) => void },
+) {
+  const rest = omit(props, "name", "textRef");
+  return (
+    <button
+      {...rest}
+      type="button"
+      class="min-w-0 rounded-[3px] text-left outline-none focus-visible:outline-2 focus-visible:outline-ring"
+    >
+      <span ref={props.textRef} class="block truncate font-mono text-[10.5px] text-foreground">
+        {props.name}
+      </span>
+    </button>
   );
 }
 

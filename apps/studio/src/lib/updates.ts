@@ -18,7 +18,7 @@ async function install(id: string, update: AvailableUpdate) {
         percent === undefined
           ? "Tune Studio restarts when it's done."
           : `${percent}%. Tune Studio restarts when it's done.`,
-      actionProps: undefined,
+      action: undefined,
     });
   downloading();
   try {
@@ -34,22 +34,23 @@ async function install(id: string, update: AvailableUpdate) {
     });
     await native.updates.restart();
   } catch (error) {
-    toast.close(id);
+    toast.dismiss(id);
     toastError("Couldn't update Tune Studio", error);
   }
 }
 
 /** Tells the user about `update`, with the button that installs it (or opens its release page to download it). */
 export function offerUpdate(update: AvailableUpdate) {
-  const id = toast.add({
+  const id = toast({
     title: `Tune Studio ${update.version} is available`,
     description: update.installable
       ? "Update now and Tune Studio restarts with it. Your work is saved first."
       : "This copy can't update itself. Download the new version from its release page.",
-    timeout: 0,
-    actionProps: update.installable
-      ? { children: "Update and restart", onClick: () => void install(id, update) }
-      : { children: "Download", onClick: () => window.open(update.page) },
+    duration: Infinity,
+    // Installing stays in this toast: it shows the download, so pressing the button doesn't close it.
+    action: update.installable
+      ? { label: "Update and restart", onAction: () => void install(id, update), dismiss: false }
+      : { label: "Download", onAction: () => void window.open(update.page) },
   });
 }
 
@@ -64,7 +65,7 @@ export async function checkForUpdates() {
   try {
     const update = await native.updates.check();
     if (update) offerUpdate(update);
-    else toast.add({ type: "success", title: "Tune Studio is up to date" });
+    else toast.success("Tune Studio is up to date");
   } catch (error) {
     toastError("Couldn't check for updates", error);
   }

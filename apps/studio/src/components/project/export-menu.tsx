@@ -11,6 +11,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuItemIcon,
   DropdownMenuSeparator,
   DropdownMenuShortcut,
   DropdownMenuTrigger,
@@ -62,7 +63,9 @@ export function ExportMenu(props: {
           }}
           data-testid="export-folder"
         >
-          <FolderIcon />
+          <DropdownMenuItemIcon>
+            <FolderIcon />
+          </DropdownMenuItemIcon>
           Export for games
         </DropdownMenuItem>
         <DropdownMenuItem
@@ -71,7 +74,9 @@ export function ExportMenu(props: {
           }}
           data-testid="export-usdb"
         >
-          <FileTextIcon />
+          <DropdownMenuItemIcon>
+            <FileTextIcon />
+          </DropdownMenuItemIcon>
           Export for USDB
         </DropdownMenuItem>
         <DropdownMenuSeparator />
@@ -84,7 +89,9 @@ export function ExportMenu(props: {
               }}
               data-testid="try-in-game"
             >
-              <Gamepad2Icon />
+              <DropdownMenuItemIcon>
+                <Gamepad2Icon />
+              </DropdownMenuItemIcon>
               Try in game
               <DropdownMenuShortcut>{props.tryShortcut}</DropdownMenuShortcut>
             </DropdownMenuItem>
@@ -97,7 +104,9 @@ export function ExportMenu(props: {
               }}
               data-testid={`try-in-${game}`}
             >
-              <Gamepad2Icon />
+              <DropdownMenuItemIcon>
+                <Gamepad2Icon />
+              </DropdownMenuItemIcon>
               {tryLabel(game)}
               <Show when={game === props.shortcutGame}>
                 <DropdownMenuShortcut>{props.tryShortcut}</DropdownMenuShortcut>

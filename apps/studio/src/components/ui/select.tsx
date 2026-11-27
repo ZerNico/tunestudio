@@ -1,6 +1,7 @@
 import * as SelectPrimitive from "@ui-sdk/solid/select";
+import type { ListData, ListItem, SelectContentState } from "@ui-sdk/solid/select";
 import { cva, type VariantProps } from "class-variance-authority";
-import { omit, type ComponentProps } from "solid-js";
+import { For, omit, Show, type ComponentProps } from "solid-js";
 import CheckIcon from "~icons/lucide/check";
 import ChevronDownIcon from "~icons/lucide/chevron-down";
 
@@ -8,22 +9,19 @@ import { cn, stateClass } from "~/lib/utils";
 
 import { menuLabelClass, menuPopupClass, menuSeparatorClass } from "./menu-classes";
 
+export type { ListData } from "@ui-sdk/solid/select";
+
 /**
- * shadcn/ui Select on ui-sdk's Select. The value is `null` while nothing is selected; pass `items` so the trigger
- * knows each value's label before the list opens. The trigger gains studio variants: `default` is a bordered field
- * (inspector), `ghost` a filled borderless chip (tool bars).
+ * shadcn/ui Select on ui-sdk's Select. The value is `null` while nothing is selected. Pass the options as `items`
+ * (`ListData`: items, groups and separators, with `itemToValue`/`itemToLabel` for object values): `SelectValue`
+ * then shows the chosen label before the list first opens, and an empty `SelectContent` renders them.
  */
 export const Select = SelectPrimitive.Select;
 
-/** A group of items, named by a `SelectLabel`. */
-export function SelectGroup(props: ComponentProps<typeof SelectPrimitive.SelectGroup>) {
-  const rest = omit(props, "class");
-  return (
-    <SelectPrimitive.SelectGroup class={(state) => cn("scroll-my-1 p-1", stateClass(props.class, state))} {...rest} />
-  );
-}
+/** A group of items, named by a `SelectGroupLabel`. */
+export const SelectGroup = SelectPrimitive.SelectGroup;
 
-/** The selected item's label, or the placeholder; children may be a function of its state (`value`, `label`). */
+/** The selected item's label, or the placeholder. */
 export function SelectValue(props: ComponentProps<typeof SelectPrimitive.SelectValue>) {
   const rest = omit(props, "class");
   return (
@@ -34,6 +32,7 @@ export function SelectValue(props: ComponentProps<typeof SelectPrimitive.SelectV
   );
 }
 
+/** The trigger's look: `default` is a bordered field (inspector), `ghost` a filled borderless chip (tool bars). */
 export const selectTriggerVariants = cva(
   "flex w-fit items-center justify-between gap-1 rounded-lg border whitespace-nowrap text-foreground transition-colors outline-none select-none disabled:cursor-not-allowed disabled:opacity-50 data-placeholder:text-muted-foreground [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
   {
@@ -60,16 +59,13 @@ export function SelectTrigger(props: SelectTriggerProps) {
   const rest = omit(props, "class", "children", "variant", "size");
   return (
     <SelectPrimitive.SelectTrigger
-      data-size={props.size ?? "default"}
       class={(state) =>
         cn(selectTriggerVariants({ variant: props.variant, size: props.size }), stateClass(props.class, state))
       }
       {...rest}
     >
       {props.children as never}
-      <span aria-hidden="true" class="flex text-muted-foreground">
-        <ChevronDownIcon class="pointer-events-none" />
-      </span>
+      <ChevronDownIcon aria-hidden="true" class="text-muted-foreground" />
     </SelectPrimitive.SelectTrigger>
   );
 }
@@ -77,33 +73,59 @@ export function SelectTrigger(props: SelectTriggerProps) {
 export type SelectContentProps = ComponentProps<typeof SelectPrimitive.SelectContent>;
 
 /**
- * The list's popup. By default the selected item sits over the trigger (`alignItemWithTrigger`); otherwise it opens
- * below, centred. It scrolls when taller than the room it has.
+ * The list's popup, at least as wide as the trigger. Without children it renders the select's `items` as
+ * `SelectItem`s, groups and separators. By default the selected item sits over the trigger (`alignItemWithTrigger`),
+ * appearing in place without the popup's scale and slide; otherwise it opens below.
  */
 export function SelectContent(props: SelectContentProps) {
-  const rest = omit(props, "class", "side", "sideOffset", "align", "alignOffset", "alignItemWithTrigger");
+  const rest = omit(props, "class", "alignItemWithTrigger", "children");
+  const overTrigger = () => props.alignItemWithTrigger ?? true;
   return (
     <SelectPrimitive.SelectContent
-      side={props.side ?? "bottom"}
-      sideOffset={props.sideOffset ?? 4}
-      align={props.align ?? "center"}
-      alignOffset={props.alignOffset ?? 0}
-      alignItemWithTrigger={props.alignItemWithTrigger ?? true}
-      data-align-trigger={String(props.alignItemWithTrigger ?? true)}
+      alignItemWithTrigger={overTrigger()}
       class={(state) =>
         cn(
           menuPopupClass,
-          "relative isolate w-(--anchor-width) min-w-24 data-[align-trigger=true]:animate-none",
+          "w-(--anchor-width) min-w-24",
+          overTrigger() && "transition-none",
           stateClass(props.class, state),
         )
       }
       {...rest}
-    />
+    >
+      {props.children ?? ((state: SelectContentState) => <SelectItems items={state.items} />)}
+    </SelectPrimitive.SelectContent>
+  );
+}
+
+/** Data items (`ListData`) as styled parts. */
+function SelectItems(props: { items: ListData<unknown> }) {
+  return (
+    <For each={props.items}>
+      {(entry) => {
+        if (typeof entry === "string") return <SelectItem value={entry}>{entry}</SelectItem>;
+        if ("type" in entry && entry.type === "separator") return <SelectSeparator />;
+        if ("type" in entry && entry.type === "group") {
+          return (
+            <SelectGroup>
+              <Show when={entry.label}>{(label) => <SelectGroupLabel>{label()}</SelectGroupLabel>}</Show>
+              <SelectItems items={entry.items} />
+            </SelectGroup>
+          );
+        }
+        const item = entry as ListItem<unknown>;
+        return (
+          <SelectItem value={item.value} disabled={item.disabled}>
+            {item.label}
+          </SelectItem>
+        );
+      }}
+    </For>
   );
 }
 
 /** A group's heading. */
-export function SelectLabel(props: ComponentProps<typeof SelectPrimitive.SelectGroupLabel>) {
+export function SelectGroupLabel(props: ComponentProps<typeof SelectPrimitive.SelectGroupLabel>) {
   const rest = omit(props, "class");
   return (
     <SelectPrimitive.SelectGroupLabel class={(state) => cn(menuLabelClass, stateClass(props.class, state))} {...rest} />
@@ -117,7 +139,7 @@ export function SelectItem<T = string>(props: ComponentProps<typeof SelectPrimit
     <SelectPrimitive.SelectItem<T>
       class={(state) =>
         cn(
-          "relative flex w-full cursor-default items-center gap-2 rounded-md py-[5px] pr-7 pl-2 text-[11px] outline-hidden select-none data-highlighted:bg-sage-23 data-highlighted:text-white data-[selected]:text-primary-text data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
+          "relative flex w-full cursor-default items-center gap-2 rounded-md py-[5px] pr-7 pl-2 text-[11px] outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-highlighted:bg-sage-23 data-highlighted:text-white data-[selected]:text-primary-text [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-3.5",
           stateClass(props.class, state),
         )
       }
@@ -136,7 +158,7 @@ export function SelectSeparator(props: ComponentProps<typeof SelectPrimitive.Sel
   const rest = omit(props, "class");
   return (
     <SelectPrimitive.SelectSeparator
-      class={(state) => cn("pointer-events-none", menuSeparatorClass, stateClass(props.class, state))}
+      class={(state) => cn(menuSeparatorClass, stateClass(props.class, state))}
       {...rest}
     />
   );

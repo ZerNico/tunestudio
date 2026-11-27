@@ -1,11 +1,10 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, Match, Show, Switch } from "solid-js";
+import { type ComponentProps, createMemo, omit, createSignal, For, Match, Show, Switch } from "solid-js";
 import FolderSearchIcon from "~icons/lucide/folder-search";
 import LayoutGridIcon from "~icons/lucide/layout-grid";
 import ListIcon from "~icons/lucide/list";
 import SearchIcon from "~icons/lucide/search";
 import SearchXIcon from "~icons/lucide/search-x";
-import XIcon from "~icons/lucide/x";
 
 import { BrandMark } from "~/components/brand-mark";
 import { Badge } from "~/components/ui/badge";
@@ -18,7 +17,7 @@ import {
   ContextMenuShortcut,
   ContextMenuTrigger,
 } from "~/components/ui/context-menu";
-import { InputGroup, InputGroupAddon, InputGroupInput } from "~/components/ui/input-group";
+import { InputGroup, InputGroupAddon, InputGroupClear, InputGroupInput } from "~/components/ui/input-group";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { revealLabel } from "~/lib/desktop";
@@ -80,7 +79,7 @@ export function RecentProjects(
                 aria-label="Search recent projects"
                 value={query()}
                 data-testid="recent-search"
-                onInput={(event) => setQuery(event.currentTarget.value)}
+                onValueChange={setQuery}
                 onKeyDown={(event) => {
                   if (event.key === "Escape" && query()) {
                     event.stopPropagation();
@@ -89,11 +88,7 @@ export function RecentProjects(
                 }}
               />
               <InputGroupAddon align="end">
-                <Show when={query()}>
-                  <Button variant="ghost" size="icon-xs" aria-label="Clear search" onClick={() => setQuery("")}>
-                    <XIcon />
-                  </Button>
-                </Show>
+                <InputGroupClear aria-label="Clear search" />
               </InputGroupAddon>
             </InputGroup>
             <ToggleGroup
@@ -192,7 +187,8 @@ export function RecentProjects(
   );
 }
 
-type TriggerProps = JSX.HTMLAttributes<HTMLButtonElement>;
+/** What the context menu's trigger hands the element it renders. */
+type TriggerProps = Parameters<NonNullable<ComponentProps<typeof ContextMenuTrigger>["render"]>>[0];
 
 /** Right-click (or Shift+F10 / the menu key) menu shared by tiles and rows. */
 function ProjectMenu(props: {
@@ -221,7 +217,7 @@ function ProjectMenu(props: {
         </ContextMenuItem>
         <ContextMenuSeparator />
         <ContextMenuItem
-          variant="destructive"
+          destructive
           onSelect={() => {
             props.actions.onRemove(props.project);
           }}
@@ -304,15 +300,35 @@ function ProjectTile(props: { project: RecentProject; actions: RecentProjectActi
 }
 
 function ProjectRow(props: { project: RecentProject; actions: RecentProjectActions; triggerProps: TriggerProps }) {
+  // One tooltip on the row itself: a tooltip needs a focusable, named trigger, which text inside a button can't be.
+  // The menu trigger's props go to the tooltip trigger, which runs their handlers before its own.
+  return (
+    <Tooltip type="description">
+      <TooltipTrigger
+        {...props.triggerProps}
+        onClick={() => props.actions.onOpen(props.project)}
+        onKeyDown={(event: KeyboardEvent) => itemKeyDown(event, props.project, props.actions)}
+        render={(triggerProps) => <ProjectRowButton {...triggerProps} project={props.project} />}
+      />
+      <TooltipContent side="top" align="end">
+        <span class="flex flex-col items-end gap-0.5">
+          <span class="font-mono text-[10.5px]">{props.project.path}</span>
+          <span>Opened {formatFullDate(props.project.lastOpened)}</span>
+        </span>
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+function ProjectRowButton(props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & { project: RecentProject }) {
+  const rest = omit(props, "project");
   return (
     <button
+      {...rest}
       type="button"
-      {...props.triggerProps}
       aria-label={projectLabel(props.project)}
       data-testid="recent-item"
       class="grid w-full grid-cols-[minmax(0,2.2fr)_minmax(0,2fr)_120px] items-center gap-4 rounded-lg px-3 py-2 text-left outline-none hover:bg-gray-15 focus-visible:bg-gray-15 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring data-open:bg-gray-15"
-      onClick={() => props.actions.onOpen(props.project)}
-      onKeyDown={(event) => itemKeyDown(event, props.project, props.actions)}
     >
       <span class="flex min-w-0 items-center gap-3">
         <ProjectCover id={props.project.id} src={props.project.coverUrl} class="size-9" />
@@ -321,25 +337,14 @@ function ProjectRow(props: { project: RecentProject; actions: RecentProjectActio
           <span class="truncate text-[11px] text-muted-foreground">{props.project.artist}</span>
         </span>
       </span>
-      <span class="min-w-0">
-        <Tooltip>
-          <TooltipTrigger render={(triggerProps: JSX.HTMLAttributes<HTMLDivElement>) => <div {...triggerProps} />}>
-            <span class="block truncate font-mono text-[10.5px] text-sage-63 [direction:rtl]" data-testid="recent-path">
-              <bdi>{props.project.path}</bdi>
-            </span>
-          </TooltipTrigger>
-          <TooltipContent side="top">
-            <span class="font-mono text-[10.5px]">{props.project.path}</span>
-          </TooltipContent>
-        </Tooltip>
+      <span
+        class="block min-w-0 truncate font-mono text-[10.5px] text-sage-63 [direction:rtl]"
+        data-testid="recent-path"
+      >
+        <bdi>{props.project.path}</bdi>
       </span>
       <span class="text-right text-[11px] text-muted-foreground tabular-nums">
-        <Tooltip>
-          <TooltipTrigger render={(triggerProps: JSX.HTMLAttributes<HTMLSpanElement>) => <span {...triggerProps} />}>
-            {formatRelativeTime(props.project.lastOpened)}
-          </TooltipTrigger>
-          <TooltipContent side="top">{formatFullDate(props.project.lastOpened)}</TooltipContent>
-        </Tooltip>
+        {formatRelativeTime(props.project.lastOpened)}
       </span>
     </button>
   );

@@ -74,7 +74,7 @@ export function createProjectMedia(options: {
         .then((updated) => {
           if (!updated) return;
           setChanged(updated.media);
-          toast.add({ type: "success", title: "Separated the voice from the song" });
+          toast.success("Separated the voice from the song");
         })
         .catch((error: unknown) => toastError("Couldn't separate the voice", error))
         .finally(() => {

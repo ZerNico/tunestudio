@@ -1,12 +1,12 @@
-import { For, Match, Show, Switch } from "solid-js";
+import { createMemo, Match, Show, Switch } from "solid-js";
 import LoaderCircleIcon from "~icons/lucide/loader-circle";
 
 import { Button } from "~/components/ui/button";
 import { Note } from "~/components/ui/note";
 import { ProgressBar } from "~/components/ui/progress-bar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
-import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { formatFileSize } from "~/lib/format";
 import { LANGUAGES, languageName } from "~/lib/languages";
 import { guessLyricsLanguage } from "~/lib/lyrics-language";
@@ -186,34 +186,34 @@ export function LyricsReview(props: {
     (props.source === "heard" && (heard()?.lines.length ?? 0) > 0);
   const songLanguage = (): HeardLanguage => ({ language: props.language, mixed: false });
   const mismatch = () => languageMismatch(props.language, props.source, props.listening, shownText());
-  const languages = () => {
+  const languageItems = createMemo(() => {
     const current = heard()?.language;
-    return current && !LANGUAGES.includes(current) ? [current, ...LANGUAGES] : LANGUAGES;
-  };
+    const codes = current && !LANGUAGES.includes(current) ? [current, ...LANGUAGES] : LANGUAGES;
+    return [
+      { value: MIXED, label: "Several languages" },
+      ...codes.map((code) => ({ value: code, label: languageName(code) })),
+    ];
+  });
   const listeningProgress = () => {
     if (props.listening.status !== "listening") return undefined;
     return percentOf(props.listening.progress);
   };
   return (
     <div class="flex flex-col gap-2" data-testid="lyrics-review">
-      <ToggleGroup
-        variant="segment"
-        size="segment"
-        spacing={0.5}
+      <SegmentedControl
         aria-label="Lyrics from"
-        value={[props.source]}
+        value={props.source}
         disabled={props.disabled}
-        onValueChange={(value: unknown[]) => {
-          const next = value[0];
+        onValueChange={(next) => {
           if (next === "found" || next === "heard" || next === "own") props.onSource(next);
         }}
       >
-        <ToggleGroupItem value="found" disabled={props.search.status === "done" && !hasFound(props.search)}>
+        <SegmentedControlItem value="found" disabled={props.search.status === "done" && !hasFound(props.search)}>
           Found online
-        </ToggleGroupItem>
-        <ToggleGroupItem value="heard">Heard in the song</ToggleGroupItem>
-        <ToggleGroupItem value="own">Your own</ToggleGroupItem>
-      </ToggleGroup>
+        </SegmentedControlItem>
+        <SegmentedControlItem value="heard">Heard in the song</SegmentedControlItem>
+        <SegmentedControlItem value="own">Your own</SegmentedControlItem>
+      </SegmentedControl>
       <div class="flex min-h-[26px] items-center gap-3">
         <p
           data-tone={describe().tone}
@@ -250,28 +250,20 @@ export function LyricsReview(props: {
         <Show when={props.source === "heard" && heard()}>
           {(current) => (
             <Select
+              items={languageItems()}
               value={current().mixed ? MIXED : current().language}
               disabled={props.disabled}
-              onValueChange={(value: unknown) => {
+              onValueChange={(value: string | null) => {
                 if (value === MIXED && !current().mixed) props.onListen({ language: null, mixed: true });
-                else if (
-                  typeof value === "string" &&
-                  value !== MIXED &&
-                  (current().mixed || value !== current().language)
-                ) {
+                else if (value !== null && value !== MIXED && (current().mixed || value !== current().language)) {
                   props.onListen({ language: value, mixed: false });
                 }
               }}
             >
               <SelectTrigger size="sm" aria-label="Language of the song">
-                <SelectValue>
-                  {(state) => <>{state.value === MIXED ? "Several languages" : languageName(String(state.value))}</>}
-                </SelectValue>
+                <SelectValue />
               </SelectTrigger>
-              <SelectContent class="min-w-40">
-                <SelectItem value={MIXED}>Several languages</SelectItem>
-                <For each={languages()}>{(code) => <SelectItem value={code}>{languageName(code)}</SelectItem>}</For>
-              </SelectContent>
+              <SelectContent class="min-w-40" />
             </Select>
           )}
         </Show>
@@ -300,11 +292,12 @@ export function LyricsReview(props: {
         <Match when={showsText()}>
           <Textarea
             aria-label="Lyrics"
-            class="[field-sizing:fixed] h-[260px] scrollbar-thin overflow-y-auto"
+            autoResize={false}
+            class="h-[260px] scrollbar-thin overflow-y-auto"
             value={shownText()}
             disabled={props.disabled}
             placeholder="One line of the song per row"
-            onInput={(event) => props.onOwnText(event.currentTarget.value)}
+            onValueChange={(value) => props.onOwnText(value)}
             data-testid="lyrics-text"
           />
         </Match>

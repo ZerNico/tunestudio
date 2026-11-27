@@ -11,7 +11,7 @@ import { Row, Section } from "~/components/settings/section";
 import { TitleBar } from "~/components/title-bar";
 import { Button } from "~/components/ui/button";
 import { ProgressBar } from "~/components/ui/progress-bar";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
+import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
 import { toastError } from "~/components/ui/toast";
 import { appVersion } from "~/lib/desktop";
@@ -225,9 +225,7 @@ function ChoiceRow<V extends string | number>(props: {
         <SelectTrigger class="w-44 shrink-0" aria-labelledby={props.id} data-testid={props.id}>
           <SelectValue />
         </SelectTrigger>
-        <SelectContent>
-          <For each={props.options}>{(option) => <SelectItem value={option.value}>{option.label}</SelectItem>}</For>
-        </SelectContent>
+        <SelectContent />
       </Select>
     </Row>
   );
