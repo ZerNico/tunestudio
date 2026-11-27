@@ -22,8 +22,8 @@ export default defineConfig({
       },
       {
         resolve: { alias },
-        // Solid's dev build (dev warnings, `development` condition) without the HMR wrappers.
-        plugins: [solid({ hot: false }), iconsPlugin()],
+        // Solid's dev build (dev warnings, `development` condition); the plugin skips HMR wrappers under vitest.
+        plugins: [solid(), iconsPlugin()],
         test: {
           name: "ui",
           include: ["src/**/*.test.tsx"],
