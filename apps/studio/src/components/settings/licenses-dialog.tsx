@@ -1,10 +1,12 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
+import { CollapsiblePanel } from "@ui-sdk/solid/collapsible";
+import { createMemo, createSignal, Errored, For, Loading, omit, Show } from "solid-js";
 import ChevronRightIcon from "~icons/lucide/chevron-right";
 import LoaderCircleIcon from "~icons/lucide/loader-circle";
 import SearchIcon from "~icons/lucide/search";
 
 import { Button } from "~/components/ui/button";
+import { Collapsible, CollapsibleTrigger } from "~/components/ui/collapsible";
 import {
   Dialog,
   DialogBody,
@@ -248,33 +250,41 @@ function Group(props: { id: string; title: string; count?: number; description?:
   );
 }
 
+function NoticeTrigger(props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & { notice: Notice }) {
+  const rest = omit(props, "notice");
+  return (
+    <button
+      type="button"
+      {...rest}
+      class="group flex w-full cursor-pointer items-center gap-3 bg-transparent px-3 py-2 text-left text-foreground hover:bg-muted"
+    >
+      <ChevronRightIcon class="size-3 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
+      {/* The spaces keep the name, version and license apart in the button's name; flex drops them. */}
+      <span class="min-w-0 flex-1 truncate text-[12px] font-medium">{props.notice.name}</span>{" "}
+      <Show when={props.notice.version}>
+        <span class="shrink-0 font-mono text-[10.5px] text-muted-foreground">{props.notice.version}</span>{" "}
+      </Show>
+      <span
+        class="w-40 shrink-0 truncate text-right font-mono text-[10.5px] text-muted-foreground"
+        title={props.notice.license}
+      >
+        {props.notice.license}
+      </span>
+    </button>
+  );
+}
+
 /** A library: name, version and license, opening to its link and notice text. */
 function NoticeRow(props: { notice: Notice; text: string }) {
-  const [open, setOpen] = createSignal(false);
-  const id = () => `notice-${props.notice.name}-${props.notice.version ?? ""}`.replaceAll(/[^\w-]/g, "-");
   return (
     <li data-testid="licenses-entry">
-      <button
-        type="button"
-        aria-expanded={open() ? "true" : "false"}
-        aria-controls={id()}
-        onClick={() => setOpen(!open())}
-        class="group flex w-full cursor-pointer items-center gap-3 bg-transparent px-3 py-2 text-left text-foreground hover:bg-muted"
-      >
-        <ChevronRightIcon class="size-3 shrink-0 text-muted-foreground transition-transform group-aria-expanded:rotate-90" />
-        <span class="min-w-0 flex-1 truncate text-[12px] font-medium">{props.notice.name}</span>
-        <Show when={props.notice.version}>
-          <span class="shrink-0 font-mono text-[10.5px] text-muted-foreground">{props.notice.version}</span>
-        </Show>
-        <span
-          class="w-40 shrink-0 truncate text-right font-mono text-[10.5px] text-muted-foreground"
-          title={props.notice.license}
-        >
-          {props.notice.license}
-        </span>
-      </button>
-      <Show when={open()}>
-        <div id={id()} class="flex flex-col gap-2 px-3 pt-1 pb-3 pl-9">
+      <Collapsible>
+        <CollapsibleTrigger
+          render={(triggerProps: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
+            <NoticeTrigger {...triggerProps} notice={props.notice} />
+          )}
+        />
+        <CollapsiblePanel class="flex flex-col gap-2 px-3 pt-1 pb-3 pl-9">
           <Show when={props.notice.url}>
             {(url) => (
               <a href={url()} target="_blank" rel="noreferrer" class={`self-start text-[11px] ${LINK}`}>
@@ -288,8 +298,8 @@ function NoticeRow(props: { notice: Notice; text: string }) {
           >
             {props.text}
           </pre>
-        </div>
-      </Show>
+        </CollapsiblePanel>
+      </Collapsible>
     </li>
   );
 }

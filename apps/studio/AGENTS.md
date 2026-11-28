@@ -49,6 +49,7 @@ src/
 │   ├── native/           # RPC contract and output schemas, MessagePort channel name, client, following progress
 │   ├── editor/           # The editor's state and rules (document, history, edits, gestures, playback, export)
 │   ├── recent-projects/  # Recent projects from main, and their search
+│   ├── agent.ts          # The ui-sdk agent bridge (createAgent, WebMCP) and its confirm
 │   ├── edit-commands.ts  # Which keys go to the editor and which to the focused control; undo/redo/clipboard commands
 │   ├── desktop.ts        # platform and desktop helpers, provided synchronously by the preload
 │   ├── import-files.ts   # Classifies picked/dropped files and folders (names only, nothing is read)
@@ -409,7 +410,18 @@ UI tests run ui-sdk in strict mode (`__UI_SDK_STRICT__` in `tests/setup.ui.ts`):
 tooltip trigger without a name or on a disabled button, fail the test, so fix the markup rather than the test (a
 disabled button with a tooltip takes `focusableWhenDisabled`; text that may be cut off follows the Tooltip page's
 Truncated Text). jsdom has no popover API or top layer, so the setup also stubs them: UI tests can open and query
-popups, not check their native placement or dismissal (that's for e2e). Repros of suspected bugs live in `.repro/` (gitignored):
+popups, not check their native placement or dismissal (that's for e2e).
+
+Agents: `src/lib/agent.ts` creates the renderer's one bridge (`agent`, `createAgent` from `@ui-sdk/solid/agent`) on
+import; the root screen starts it (`startAgent`: WebMCP's `registerTools`, a no-op without `document.modelContext`)
+and mounts `ConfirmHost` (`ui/alert-dialog.tsx`), the styled confirm `askToConfirm` asks through (ui-sdk's
+`createConfirm`). A step on anything inside `data-agent-confirm="<what it does>"` waits for the person to allow it
+there; the bridge asks, so WebMCP's own `allow` answers yes. Mark what can't be undone (deleting a version, removing the video, cover or
+background, discarding a new project, replacing an export folder); chart edits go through undo, so they aren't marked. Mark only with these three: `data-agent-confirm` (needs
+a person), `data-agent-secret` (an agent may fill it but never read it) and `data-agent-hidden` (agents don't see
+it, like the confirm dialog itself). Agents only see ui-sdk parts, by their accessible names: no plain `<button>`,
+and per-row actions named for their row ("Replace vocals"). Each component test file that checks this creates its
+own `createAgent()` (see `nav-rail.test.tsx`). Repros of suspected bugs live in `.repro/` (gitignored):
 run `bunx vite` and open `http://localhost:1430/.repro/<name>.html`. Report them at https://github.com/vercel-labs/ui.
 
 ## Common Gotchas

@@ -26,6 +26,17 @@ export const buttonVariants = cva(
           "border-violet-line bg-violet-soft text-violet-text hover:border-violet-38 hover:bg-violet-22 hover:text-white",
         /** Over a picture (the video preview): a dark round chip that reads on any frame. */
         overlay: "rounded-full bg-black/55 text-white/85 hover:bg-black/75 hover:text-white",
+        /** The start screen's rail: icon over label, the current page marked with a lime bar. */
+        rail: "relative font-medium text-sage-63 hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:outline-offset-1 aria-[current=page]:bg-sidebar-accent aria-[current=page]:text-primary-text aria-[current=page]:before:absolute aria-[current=page]:before:top-2.5 aria-[current=page]:before:bottom-2.5 aria-[current=page]:before:-left-2 aria-[current=page]:before:w-[3px] aria-[current=page]:before:rounded-r-full aria-[current=page]:before:bg-primary",
+        /** A dashed tile beside picture tiles (a cover picker's Choose). */
+        tile: "border-dashed border-popover-line bg-transparent font-normal text-popover-muted ring-offset-2 ring-offset-popover transition-shadow hover:ring-1 hover:ring-sage-38 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none data-disabled:opacity-60",
+        /** An amber count, like the title bar's problems. */
+        warning:
+          "border-amber-33 bg-warning-soft font-normal text-warning focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
+        /** Text that is a button without looking like one, like a file name. */
+        text: "min-w-0 justify-start rounded-[3px] text-left font-normal",
+        /** The song's name in the title bar. */
+        title: "items-baseline gap-1.5 rounded-md text-[12.5px] font-normal hover:bg-sage-20",
       },
       size: {
         default: "min-h-[34px] px-3 py-2",
@@ -36,6 +47,10 @@ export const buttonVariants = cva(
         "icon-sm": "size-[26px] font-normal [&_svg:not([class*='size-'])]:size-[18px]",
         "icon-xs": "size-[18px] rounded-[4px] font-normal [&_svg:not([class*='size-'])]:size-3",
         "icon-lg": "size-9 font-normal [&_svg:not([class*='size-'])]:size-[18px]",
+        rail: "w-[60px] flex-col gap-1 border-0 py-2 text-[10px] [&_svg:not([class*='size-'])]:size-5",
+        tile: "aspect-square w-full min-w-0 flex-col gap-1 overflow-hidden text-[9.5px]",
+        pill: "h-[22px] gap-1 rounded-[11px] px-1.5 font-mono text-[10px] [&_svg:not([class*='size-'])]:size-3.5",
+        title: "border-0 px-1.5 py-1",
       },
     },
     compoundVariants: [
@@ -44,7 +59,7 @@ export const buttonVariants = cva(
         size: ["icon", "icon-sm", "icon-xs", "icon-lg"],
         class: "text-sage-67-2 hover:text-accent-foreground",
       },
-      { variant: "link", size: ["default", "sm", "xs", "lg"], class: "h-auto min-h-0 p-0" },
+      { variant: ["link", "text"], size: ["default", "sm", "xs", "lg"], class: "h-auto min-h-0 p-0" },
     ],
     defaultVariants: { variant: "default", size: "default" },
   },

@@ -4,7 +4,7 @@
  * renames them. Right-clicking a chip shows only that singer (or both again), renames or removes them. Removing a singer
  * with notes asks what to do with them.
  */
-import { createSignal, For, Show } from "solid-js";
+import { createSignal, flush, For, Show } from "solid-js";
 import EyeIcon from "~icons/lucide/eye";
 import EyeOffIcon from "~icons/lucide/eye-off";
 import UserPlusIcon from "~icons/lucide/user-plus";
@@ -59,8 +59,11 @@ export function SingerSwitch(props: {
     if (noteCount(singer) === 0) props.onRemove(singer.id, false);
     else setRemoving(singer);
   };
+  /** Enter, leaving the field and the field's own commit (an agent's change) may each finish it: the first one does. */
   const finishRename = (singer: EditorSinger, value: string | null) => {
+    if (renaming() !== singer.id) return;
     setRenaming(null);
+    flush();
     if (value === null) return;
     const name = value.trim() || null;
     if (name !== singer.name) props.onRename(singer.id, name);
@@ -133,6 +136,7 @@ export function SingerSwitch(props: {
                           element.select();
                         })
                       }
+                      onCommit={(text) => finishRename(singer(), text)}
                       onKeyDown={(event: KeyboardEvent & { currentTarget: HTMLInputElement }) => {
                         if (event.key === "Enter") finishRename(singer(), event.currentTarget.value);
                         else if (event.key === "Escape") {
@@ -140,9 +144,9 @@ export function SingerSwitch(props: {
                           finishRename(singer(), null);
                         }
                       }}
-                      onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) => {
-                        if (renaming() === singer().id) finishRename(singer(), event.currentTarget.value);
-                      }}
+                      onBlur={(event: FocusEvent & { currentTarget: HTMLInputElement }) =>
+                        finishRename(singer(), event.currentTarget.value)
+                      }
                       data-testid="singer-name"
                     />
                   </Show>

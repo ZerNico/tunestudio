@@ -4,7 +4,7 @@
  * back); a title or artist left empty, or a year that isn't one, goes back to what it was.
  */
 import type { JSX } from "@solidjs/web";
-import { flush, For, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import ChevronRightIcon from "~icons/lucide/chevron-right";
 
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "~/components/ui/collapsible";
@@ -68,13 +68,7 @@ function Field(props: {
         value={props.value}
         placeholder={props.placeholder}
         inputmode={props.inputmode}
-        onChange={(event) => {
-          const input = event.currentTarget;
-          props.save(input.value);
-          // The edit applies first, then the field shows it.
-          flush();
-          input.value = props.value;
-        }}
+        onCommit={(text) => props.save(text)}
         onKeyDown={(event) => {
           if (event.key === "Enter") event.currentTarget.blur();
         }}

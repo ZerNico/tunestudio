@@ -1,8 +1,9 @@
 import type { JSX } from "@solidjs/web";
-import { For, omit, Show } from "solid-js";
+import { For, Show } from "solid-js";
 import CheckIcon from "~icons/lucide/check";
 import TriangleAlertIcon from "~icons/lucide/triangle-alert";
 
+import { Button } from "~/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,30 +15,15 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip
 import type { ChartProblem } from "~/lib/editor/checks";
 import { formatTime } from "~/lib/editor/view";
 
-const pillClass =
-  "flex h-[22px] items-center gap-1 rounded-[11px] border px-1.5 font-mono text-[10px] [&>svg]:size-3.5";
-
 /** The pill while nothing is wrong. */
 function CleanPill(props: JSX.HTMLAttributes<HTMLSpanElement>) {
   return (
-    <span {...props} class={`${pillClass} border-sage-23-2 text-lime-64`}>
+    <span
+      {...props}
+      class="flex h-[22px] items-center gap-1 rounded-[11px] border border-sage-23-2 px-1.5 font-mono text-[10px] text-lime-64 [&>svg]:size-3.5"
+    >
       <CheckIcon />
     </span>
-  );
-}
-
-/** The pill that opens the problems, with how many there are. */
-function ProblemsPill(props: JSX.HTMLAttributes<HTMLButtonElement> & { count: number }) {
-  const rest = omit(props, "count");
-  return (
-    <button
-      type="button"
-      {...rest}
-      class={`${pillClass} cursor-pointer border-amber-33 bg-warning-soft text-warning outline-none focus-visible:ring-2 focus-visible:ring-ring`}
-    >
-      <TriangleAlertIcon />
-      {props.count}
-    </button>
   );
 }
 
@@ -63,13 +49,17 @@ export function ProblemsMenu(props: { problems: readonly ChartProblem[]; onShow:
     >
       <DropdownMenu>
         <DropdownMenuTrigger
-          render={(triggerProps: JSX.HTMLAttributes<HTMLButtonElement>) => (
-            <ProblemsPill
+          render={(triggerProps) => (
+            <Button
+              variant="warning"
+              size="pill"
               {...triggerProps}
-              count={count()}
               aria-label={`${count()} ${count() === 1 ? "problem" : "problems"}`}
               data-testid="problems"
-            />
+            >
+              <TriangleAlertIcon />
+              {count()}
+            </Button>
           )}
         />
         <DropdownMenuContent class="min-w-[260px]" data-testid="problems-menu">
@@ -84,7 +74,7 @@ export function ProblemsMenu(props: { problems: readonly ChartProblem[]; onShow:
                 <DropdownMenuItemIcon>
                   <TriangleAlertIcon class="text-warning!" />
                 </DropdownMenuItemIcon>
-                <span class="flex-1">{problem().message}</span>
+                <span class="flex-1">{problem().message}</span>{" "}
                 <span class="font-mono text-[10px] text-muted-foreground tabular-nums">
                   {formatTime(problem().start)}
                 </span>

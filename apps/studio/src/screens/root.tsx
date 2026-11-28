@@ -1,7 +1,9 @@
 import { Outlet } from "@tanstack/solid-router";
 import { onSettled } from "solid-js";
 
+import { ConfirmHost } from "~/components/ui/alert-dialog";
 import { Toaster } from "~/components/ui/toast";
+import { startAgent } from "~/lib/agent";
 import { platform } from "~/lib/desktop";
 import { listenForEditCommands } from "~/lib/edit-commands";
 import { native } from "~/lib/native/client";
@@ -26,10 +28,12 @@ function newWindowKey(event: KeyboardEvent) {
 }
 
 /**
- * App shell around every route: toasts, the Edit menu's Undo and Redo, a new window's key, the mouse's back
- * and forward buttons doing nothing, the release-build right-click policy, and a newer release's toast.
+ * App shell around every route: toasts, the confirm dialog (which also asks before an agent's marked steps), the
+ * ui-sdk agent bridge's WebMCP tools, the Edit menu's Undo and Redo, a new window's key, the mouse's back and forward
+ * buttons doing nothing, the release-build right-click policy, and a newer release's toast.
  */
 export default function RootScreen() {
+  onSettled(() => startAgent());
   onSettled(() => listenForEditCommands());
   onSettled(() => void announceUpdate());
   onSettled(() => {
@@ -59,6 +63,7 @@ export default function RootScreen() {
     <>
       <Outlet />
       <Toaster />
+      <ConfirmHost />
     </>
   );
 }

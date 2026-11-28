@@ -149,19 +149,11 @@ function youtubeSongStage(
           <div class="grid grid-cols-2 gap-3">
             <Label layout="stacked">
               Artist
-              <Input
-                value={project.artist()}
-                onInput={(event) => project.setArtist(event.currentTarget.value)}
-                data-testid="youtube-artist"
-              />
+              <Input value={project.artist()} onValueChange={project.setArtist} data-testid="youtube-artist" />
             </Label>
             <Label layout="stacked">
               Title
-              <Input
-                value={project.title()}
-                onInput={(event) => project.setTitle(event.currentTarget.value)}
-                data-testid="youtube-title"
-              />
+              <Input value={project.title()} onValueChange={project.setTitle} data-testid="youtube-title" />
             </Label>
           </div>
           <div class="flex items-center gap-3">

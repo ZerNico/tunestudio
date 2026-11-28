@@ -310,7 +310,8 @@ function ProjectRow(props: { project: RecentProject; actions: RecentProjectActio
         onKeyDown={(event: KeyboardEvent) => itemKeyDown(event, props.project, props.actions)}
         render={(triggerProps) => <ProjectRowButton {...triggerProps} project={props.project} />}
       />
-      <TooltipContent side="top" align="end">
+      {/* Hidden from agents: it repeats the row, whose menu would otherwise share its name. */}
+      <TooltipContent side="top" align="end" data-agent-hidden>
         <span class="flex flex-col items-end gap-0.5">
           <span class="font-mono text-[10.5px]">{props.project.path}</span>
           <span>Opened {formatFullDate(props.project.lastOpened)}</span>

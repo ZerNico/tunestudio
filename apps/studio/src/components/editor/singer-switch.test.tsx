@@ -1,5 +1,6 @@
 import { render, screen, waitFor } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -7,6 +8,8 @@ import { testNote } from "~/lib/editor/test-chart";
 import type { EditorSinger } from "~/lib/native/types";
 
 import { SingerSwitch } from "./singer-switch";
+
+const agent = createAgent();
 
 const anna: EditorSinger = {
   id: 1,
@@ -57,8 +60,19 @@ describe("singer switch", () => {
     const name = await screen.findByRole("textbox", { name: "Name of P2" });
     await waitFor(() => expect(name).toHaveFocus());
     await user.type(name, "Ben{Enter}");
-    expect(calls.rename).toHaveBeenCalledWith(2, "Ben");
+    expect(calls.rename).toHaveBeenCalledExactlyOnceWith(2, "Ben");
+    expect(screen.queryByRole("textbox", { name: "Name of P2" })).not.toBeInTheDocument();
     expect(screen.queryByRole("textbox")).toBeNull();
+  });
+
+  it("lets an agent name the new singer, which a person would type and confirm", async () => {
+    const { calls } = setup([anna]);
+    await userEvent.click(screen.getByRole("button", { name: "Add singer" }));
+    await screen.findByRole("textbox", { name: "Name of P2" });
+    const result = await agent.act({ steps: [{ ref: "Name of P2", action: "setValue", args: ["Ben"] }] });
+    expect(result.ok, result.error?.message).toBe(true);
+    await waitFor(() => expect(calls.rename).toHaveBeenCalledExactlyOnceWith(2, "Ben"));
+    expect(screen.queryByRole("textbox", { name: "Name of P2" })).not.toBeInTheDocument();
   });
 
   it("chooses a singer, hides one, and renames with a double-click (Esc keeps the name)", async () => {

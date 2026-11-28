@@ -7,6 +7,7 @@ import XIcon from "~icons/lucide/x";
 import { cn, stateClass } from "~/lib/utils";
 
 import { buttonVariants } from "./button";
+import { createDraft, type DraftProps } from "./input";
 
 /**
  * ui-sdk InputGroup in the field well: an input with addons (icons, hints, a clear button) on either side. A press on
@@ -38,9 +39,19 @@ export function InputGroup(props: InputGroupProps) {
   );
 }
 
-/** The group's ui-sdk Input. Control it with `value` and `onValueChange` (typing, the clear button and resets). */
-export function InputGroupInput(props: ComponentProps<typeof InputPrimitive>) {
-  const rest = omit(props, "class");
+/**
+ * The group's ui-sdk Input, holding its value like `Input`: follow typing with `onValueChange` (typing, the clear
+ * button, an agent) or keep the text when it is done with `onCommit`.
+ */
+export function InputGroupInput(
+  props: Omit<
+    ComponentProps<typeof InputPrimitive>,
+    "value" | "defaultValue" | "onValueChange" | "onKeyDown" | "onBlur"
+  > &
+    DraftProps,
+) {
+  const rest = omit(props, "class", "value", "onValueChange", "onCommit", "onKeyDown", "onBlur");
+  const draft = createDraft(props);
   return (
     <InputPrimitive
       class={(state) =>
@@ -51,6 +62,10 @@ export function InputGroupInput(props: ComponentProps<typeof InputPrimitive>) {
         )
       }
       {...rest}
+      value={draft.value()}
+      onValueChange={draft.onValueChange}
+      onKeyDown={draft.onKeyDown}
+      onBlur={draft.onBlur}
     />
   );
 }

@@ -55,6 +55,7 @@ function NameField(props: { value: string; onDone: (name: string | null) => void
       aria-label="Version name"
       maxlength={100}
       ref={(element) => queueMicrotask(() => element.select())}
+      onCommit={(text) => finish(text.trim() || null)}
       onKeyDown={(event) => {
         if (event.key === "Enter") finish(event.currentTarget.value.trim() || null);
         else if (event.key === "Escape") {
@@ -135,6 +136,7 @@ function VersionRow(props: {
           </DropdownMenuItem>
           <DropdownMenuItem
             destructive
+            data-agent-confirm={`Deletes the version “${props.version.label}” for good`}
             onSelect={() => void props.run("Couldn't delete the version", () => props.actions.remove(props.version))}
           >
             <DropdownMenuItemIcon>
@@ -218,7 +220,7 @@ export function VersionsDialog(props: {
               placeholder="Name the chart as it is now"
               aria-label="New version's name"
               maxlength={100}
-              onInput={(event) => setName(event.currentTarget.value)}
+              onValueChange={setName}
               data-testid="new-version-name"
             />
             <Button type="submit" size="sm" disabled={!name().trim() || saving()} data-testid="save-version">

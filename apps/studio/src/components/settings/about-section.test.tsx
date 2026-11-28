@@ -1,10 +1,13 @@
 import { render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Notices } from "~/lib/licenses";
 
 import { AboutSection } from "./about-section";
+
+const agent = createAgent();
 
 // The main process isn't there in jsdom: its client is the one thing replaced.
 const native = vi.hoisted(() => ({ app: { openChromiumLicenses: vi.fn() } }));
@@ -127,5 +130,20 @@ describe("AboutSection", () => {
     await user.click(within(dialog).getByRole("button", { name: "Show models" }));
     expect(onShowModels).toHaveBeenCalledOnce();
     await expect.poll(() => screen.queryByRole("dialog", { name: "Open source licenses" })).toBeNull();
+  });
+
+  it("lets an agent search the licenses and open one", async () => {
+    const { user } = setup();
+    const dialog = await openLicenses(user);
+    await within(dialog).findByRole("region", { name: "App libraries (2)" });
+    const result = await agent.act({
+      steps: [
+        { ref: "Search licenses", action: "setValue", args: ["drizzle"] },
+        { ref: "drizzle-orm", action: "setOpen", args: [true] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(within(dialog).getByRole("button", { name: /drizzle-orm/ })).toHaveAttribute("aria-expanded", "true");
+    expect(within(dialog).getByText("Apache License text")).toBeVisible();
   });
 });

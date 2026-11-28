@@ -1006,16 +1006,17 @@ export default function ProjectScreen() {
         }
       >
         <div class="mr-auto flex min-w-0 items-center gap-1.5">
-          <button
-            type="button"
-            class="flex max-w-[420px] min-w-0 cursor-pointer items-baseline gap-1.5 rounded-md px-1.5 py-1 text-[12.5px] hover:bg-sage-20"
+          <Button
+            variant="title"
+            size="title"
+            class="max-w-[420px] min-w-0"
             title="Song details"
             onClick={() => setDetailsOpen(true)}
             data-testid="open-song-details"
           >
             <h1 class="m-0 truncate text-[12.5px] font-medium text-foreground">{chart().song.title || "Untitled"}</h1>
             <span class="truncate text-muted-foreground">· {chart().song.artist || "Unknown artist"}</span>
-          </button>
+          </Button>
           <ProblemsMenu problems={problems()} onShow={showProblem} />
         </div>
 

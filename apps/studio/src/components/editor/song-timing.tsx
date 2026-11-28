@@ -174,11 +174,9 @@ export function SongTiming(props: {
             value={formatMs(props.gap)}
             inputmode="decimal"
             aria-describedby={gapProblem() ? "gap-problem" : undefined}
-            onChange={(event) => {
-              const input = event.currentTarget;
-              const typed = typedNumber(input.value);
+            onCommit={(text) => {
+              const typed = typedNumber(text);
               setGapProblem(typed === null || typed === undefined ? null : props.actions.setGap(typed / 1000));
-              input.value = formatMs(props.gap);
             }}
             onKeyDown={(event) => {
               if (event.key === "Enter") event.currentTarget.blur();
@@ -193,12 +191,9 @@ export function SongTiming(props: {
               value={props.song.videoGap === null ? "" : String(props.song.videoGap)}
               placeholder="0"
               inputmode="decimal"
-              onChange={(event) => {
-                const input = event.currentTarget;
-                const seconds = typedNumber(input.value);
-                if (seconds === undefined)
-                  input.value = props.song.videoGap === null ? "" : String(props.song.videoGap);
-                else props.actions.setVideoGap(seconds);
+              onCommit={(text) => {
+                const seconds = typedNumber(text);
+                if (seconds !== undefined) props.actions.setVideoGap(seconds);
               }}
               onKeyDown={(event) => {
                 if (event.key === "Enter") event.currentTarget.blur();

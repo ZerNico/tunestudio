@@ -1,4 +1,5 @@
 import { fireEvent, render, screen } from "@solidjs/testing-library";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
@@ -32,6 +33,8 @@ function setup(overrides: Partial<ArtworkActions> = {}, open = true) {
   return { actions, isOpen, setOpen };
 }
 
+const agent = createAgent();
+
 describe("cover dialog", () => {
   it("looks for covers only once it opens", async () => {
     const { actions, setOpen } = setup({}, false);
@@ -61,5 +64,25 @@ describe("cover dialog", () => {
     expect(screen.getByRole("radio", { name: "The song's cover" })).toBeChecked();
     fireEvent.click(screen.getByTestId("cover-choose"));
     await vi.waitFor(() => expect(set).toHaveBeenCalledWith("cover", { kind: "file", path: "/picked/front.jpg" }));
+  });
+
+  it("lets an agent pick a found cover by its name", async () => {
+    const { actions, isOpen } = setup();
+    await screen.findByRole("radio", { name: /Test Artist/ });
+    const components = agent.snapshot().filter((entry) => !entry.offPage);
+    for (const entry of components) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+    const labels = components.map((entry) => entry.label);
+    for (const label of ["Change the cover", "Song cover", "Choose an image", "Close the cover dialog"]) {
+      expect(labels, `${label} is missing from the snapshot`).toContain(label);
+    }
+    const group = components.find((entry) => entry.label === "Song cover");
+    expect(group?.items?.map((item) => item.label)).toEqual(
+      expect.arrayContaining(["The song's cover", "No cover", "Test Artist, Night Signals (Apple Music)"]),
+    );
+    const found = group?.items?.find((item) => item.label.startsWith("Test Artist"));
+    const result = await agent.act({ steps: [{ ref: "Song cover", action: "setValue", args: [found?.value] }] });
+    expect(result.ok, result.error?.message).toBe(true);
+    await vi.waitFor(() => expect(actions.set).toHaveBeenCalledWith("cover", { kind: "found", url: found?.value }));
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
   });
 });

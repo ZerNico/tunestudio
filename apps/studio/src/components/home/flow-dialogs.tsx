@@ -184,6 +184,7 @@ export function FlowDialog(props: {
               </DialogClose>
               <Button
                 variant="destructive"
+                data-agent-confirm="Discards the new project and everything set up for it"
                 onClick={() => {
                   setConfirming(false);
                   setSongBusy(false);

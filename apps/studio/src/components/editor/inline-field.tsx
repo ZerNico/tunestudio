@@ -4,6 +4,9 @@
  */
 import type { JSX } from "@solidjs/web";
 
+import { Input } from "~/components/ui/input";
+import { cn } from "~/lib/utils";
+
 /** How the field was left: Enter, Tab (Shift+Tab), or by focus going elsewhere. */
 export type FieldExit = "enter" | "tab" | "shift-tab" | "blur";
 
@@ -20,14 +23,19 @@ export function InlineField(props: {
   "data-row"?: string;
 }) {
   return (
-    <input
-      ref={(input) => queueMicrotask(() => input.select())}
-      class={`absolute z-40 rounded-[3px] border border-ring bg-field px-1 font-sans text-[12px] text-foreground outline-none ${props.class ?? ""}`}
+    <Input
+      size="inline"
+      ref={(input: HTMLInputElement) => queueMicrotask(() => input.select())}
+      class={cn("absolute z-40", props.class)}
       style={props.style}
       value={props.value}
       aria-label={props.label}
       spellcheck={false}
       data-row={props["data-row"]}
+      // An agent sets the text without keys: that keeps it, as Enter would.
+      onValueChange={(text, details) => {
+        if (details.source === "agent") props.onDone(text, "enter");
+      }}
       onKeyDown={(event) => {
         const text = event.currentTarget.value;
         if (event.key === "Enter") props.onDone(text, "enter");

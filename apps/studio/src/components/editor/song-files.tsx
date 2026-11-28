@@ -6,7 +6,7 @@
  * be separated from the song again. None of this is part of undo.
  */
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, omit, onSettled, Show } from "solid-js";
+import { type ComponentProps, createSignal, For, omit, onSettled, Show } from "solid-js";
 import FileAudioIcon from "~icons/lucide/file-audio";
 import FileVideoIcon from "~icons/lucide/file-video";
 import ImageIcon from "~icons/lucide/image";
@@ -140,19 +140,15 @@ function FileName(props: { name: string }) {
 }
 
 function FileNameButton(
-  props: JSX.ButtonHTMLAttributes<HTMLButtonElement> & { name: string; textRef: (element: HTMLSpanElement) => void },
+  props: ComponentProps<typeof Button> & { name: string; textRef: (element: HTMLSpanElement) => void },
 ) {
   const rest = omit(props, "name", "textRef");
   return (
-    <button
-      {...rest}
-      type="button"
-      class="min-w-0 rounded-[3px] text-left outline-none focus-visible:outline-2 focus-visible:outline-ring"
-    >
-      <span ref={props.textRef} class="block truncate font-mono text-[10.5px] text-foreground">
+    <Button {...rest} variant="text">
+      <span ref={props.textRef} class="block min-w-0 truncate font-mono text-[10.5px] text-foreground">
         {props.name}
       </span>
-    </button>
+    </Button>
   );
 }
 
@@ -216,6 +212,7 @@ export function SongFiles(props: {
         variant="outline"
         size="xs"
         disabled={busy() !== null || props.songMedia.separating() !== undefined}
+        aria-label={`${present ? "Replace" : "Add"} ${ROLE_LABELS[role].toLowerCase()}`}
         onClick={() => void runMedia(role, "choose")}
         data-testid={`replace-${role}`}
       >
@@ -226,6 +223,8 @@ export function SongFiles(props: {
           variant="ghost"
           size="xs"
           disabled={busy() !== null}
+          aria-label="Remove video"
+          data-agent-confirm="Removes the video from the project"
           onClick={() => void runMedia(role, "remove")}
           data-testid="remove-video"
         >
@@ -237,7 +236,13 @@ export function SongFiles(props: {
   /** Change (or Add) and Remove, for the cover and background. */
   const artworkActions = (role: ArtworkRole, present: boolean) => (
     <Show when={busy() !== role} fallback={spinner}>
-      <Button variant="outline" size="xs" disabled={busy() !== null} onClick={() => change(role)}>
+      <Button
+        variant="outline"
+        size="xs"
+        disabled={busy() !== null}
+        aria-label={`${present ? "Change" : "Add"} ${role}`}
+        onClick={() => change(role)}
+      >
         {present ? "Change" : "Add"}
       </Button>
       <Show when={present}>
@@ -245,6 +250,8 @@ export function SongFiles(props: {
           variant="ghost"
           size="xs"
           disabled={busy() !== null}
+          aria-label={`Remove ${role}`}
+          data-agent-confirm={`Removes the song's ${role}`}
           onClick={() => void run(role, "remove")}
           data-testid={`remove-${role}`}
         >
@@ -316,7 +323,11 @@ export function SongFiles(props: {
         </div>
       </Show>
       <Dialog open={asking()} onOpenChange={(open: boolean) => setAsking(open)}>
-        <DialogContent class="w-[min(440px,calc(100vw-32px))]" data-testid="separate-question">
+        <DialogContent
+          class="w-[min(440px,calc(100vw-32px))]"
+          closeLabel="Close the question"
+          data-testid="separate-question"
+        >
           <DialogHeader>
             <DialogTitle>Separate the voice from the new song?</DialogTitle>
             <DialogDescription>The vocals and music are still from the old song.</DialogDescription>
@@ -332,7 +343,7 @@ export function SongFiles(props: {
               }}
               data-testid="separate-new-song"
             >
-              Separate again
+              Separate the new song
             </Button>
           </DialogFooter>
         </DialogContent>

@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Dialog, DialogContent } from "~/components/ui/dialog";
@@ -21,6 +22,8 @@ import { DEFAULT_SETTINGS } from "~/lib/settings";
 
 import { describeSource } from "./lyrics-review";
 import { describeDownload, downloadTasks, YoutubeFlow } from "./youtube-flow";
+
+const agent = createAgent();
 
 // The main process isn't there in jsdom: its client is the one thing replaced.
 const native = vi.hoisted(() => ({
@@ -755,6 +758,36 @@ describe("covers", () => {
       expect(native.drafts.create).toHaveBeenCalledWith(
         // Year and genre describe the song: they come from the best match whatever the cover.
         expect.objectContaining({ cover: { kind: "none" }, year: 1987, genre: "Pop" }),
+        expect.anything(),
+      ),
+    );
+  });
+});
+
+describe("agents", () => {
+  it("can name the song and choose its cover by the fields' names", async () => {
+    native.youtube.findCovers.mockResolvedValue([COVER]);
+    const { user } = setup();
+    await screen.findByTestId("cover-option");
+    // The test's dialog has no title; the home screen's flow dialog names it.
+    const components = agent.snapshot().filter((entry) => !entry.offPage && entry.component !== "dialog");
+    for (const entry of components) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+    expect(components.map((entry) => entry.label)).toEqual(expect.arrayContaining(["Artist", "Title", "Cover"]));
+
+    const result = await agent.act({
+      steps: [
+        { ref: "Artist", action: "setValue", args: ["Rick"] },
+        { ref: "Title", action: "setValue", args: ["Never Gonna"] },
+        { ref: "Cover", action: "setValue", args: ["No cover"] },
+      ],
+    });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(screen.getByRole("radio", { name: "No cover" })).toBeChecked();
+    await toLyrics(user);
+    await createProject(user);
+    await vi.waitFor(() =>
+      expect(native.drafts.create).toHaveBeenCalledWith(
+        expect.objectContaining({ artist: "Rick", title: "Never Gonna", cover: { kind: "none" } }),
         expect.anything(),
       ),
     );

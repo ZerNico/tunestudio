@@ -52,6 +52,7 @@ export function ReplaceExportDialog(props: {
               if (target) props.onReplace(target.folder);
             }}
             data-testid="confirm-replace"
+            data-agent-confirm={`Replaces the folder “${name()}” with this export`}
           >
             Replace
           </Button>

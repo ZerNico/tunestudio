@@ -1,14 +1,16 @@
 /**
  * Changing the song's cover, in a dialog of its own (from "Change" in the song's files): tiles like setup's cover
- * picker (`CoverOption`): the cover the song has now, covers found online (looked for when this opens), none, and
+ * picker: the cover the song has now, covers found online (looked for when this opens), none, and
  * choosing an image file. Picking a tile changes it at once (not part of undo) and closes the dialog.
  */
+import type { JSX } from "@solidjs/web";
 import { createSignal, For, onCleanup, onSettled, Show } from "solid-js";
 import BanIcon from "~icons/lucide/ban";
 import ImagePlusIcon from "~icons/lucide/image-plus";
 import LoaderCircleIcon from "~icons/lucide/loader-circle";
 
-import { CoverOption, describeCover, tileClass } from "~/components/new-project/cover-picker";
+import { describeCover, tileClass } from "~/components/new-project/cover-picker";
+import { Button } from "~/components/ui/button";
 import {
   Dialog,
   DialogBody,
@@ -17,6 +19,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { RadioGroup, RadioTile } from "~/components/ui/radio";
+import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import type { ArtworkChoice } from "~/lib/native/contract";
 import type { ChosenImage, CoverCandidate } from "~/lib/native/types";
 
@@ -36,6 +40,26 @@ const SOURCE_LABELS: Record<CoverCandidate["source"], string> = {
   deezer: "Deezer",
   musicbrainz: "MusicBrainz",
 };
+
+/** One cover to pick: its picture, its name for screen readers and agents, and a hint on hover. */
+function CoverTile(props: { value: string; label: string; hint: string; testid: string; children: JSX.Element }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={(triggerProps) => (
+          <RadioTile {...triggerProps} value={props.value} data-testid={props.testid}>
+            {props.children}
+            <span class="sr-only">{props.label}</span>
+          </RadioTile>
+        )}
+      />
+      <TooltipContent>{props.hint}</TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** The radio value of no cover; the others are the song's ("song") and found covers' URLs. */
+const NONE = "none";
 
 /** The tiles; `onDone` once a choice is applied. */
 function CoverTiles(props: { url: string | undefined; actions: ArtworkActions; onDone: () => void }) {
@@ -77,72 +101,65 @@ function CoverTiles(props: { url: string | undefined; actions: ArtworkActions; o
       setBusy(false);
     }
   };
+  const value = () => {
+    const tile = picked();
+    return tile === null || (tile === "song" && !props.url) ? NONE : tile;
+  };
   return (
-    <div
-      role="radiogroup"
-      aria-label="Cover"
-      aria-busy={busy() ? "true" : "false"}
-      class="grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-2.5 p-0.5"
-      data-testid="cover-tiles"
-    >
-      <Show when={props.url}>
-        {(url) => (
-          <CoverOption
-            name="song-cover"
-            label="The song's cover"
-            hint="The song's cover now"
-            checked={picked() === "song"}
-            disabled={busy()}
-            testid="cover-current"
-            onSelect={() => {}}
-          >
-            <img src={url()} alt="" class="size-full object-cover" />
-          </CoverOption>
-        )}
-      </Show>
-      <For each={covers() ?? []}>
-        {(cover) => (
-          <CoverOption
-            name="song-cover"
-            label={`${cover.artist}, ${cover.album ?? cover.title} (${SOURCE_LABELS[cover.source]})`}
-            hint={describeCover(cover)}
-            checked={picked() === cover.url}
-            disabled={busy()}
-            testid="cover-option"
-            onSelect={() => void apply({ kind: "found", url: cover.url })}
-          >
-            <img src={cover.preview} alt="" class="size-full object-cover" />
-          </CoverOption>
-        )}
-      </For>
-      <Show when={covers() === null}>
-        <span class={`${tileClass} pointer-events-none`} data-testid="cover-loading">
-          <LoaderCircleIcon class="size-4 animate-spin text-primary" aria-hidden="true" />
-          <span class="sr-only">Looking for covers</span>
-        </span>
-      </Show>
-      <CoverOption
-        name="song-cover"
-        label="No cover"
-        hint="No cover"
-        checked={picked() === null || (picked() === "song" && !props.url)}
-        disabled={busy()}
-        testid="cover-none"
-        onSelect={() => void apply({ kind: "none" })}
+    <div class="grid grid-cols-[repeat(auto-fill,minmax(80px,1fr))] gap-2.5 p-0.5" data-testid="cover-tiles">
+      {/* `contents`: the tiles and Choose share the grid, and only the tiles are radios. Read-only while busy, not
+          disabled: a disabled radio can't be focused, so its tooltip would never show to keyboard users. */}
+      <RadioGroup
+        aria-label="Song cover"
+        aria-busy={busy() ? "true" : "false"}
+        readOnly={busy()}
+        class="contents"
+        value={value()}
+        onValueChange={(next) => {
+          if (next === NONE) void apply({ kind: "none" });
+          else if (next && next !== "song") void apply({ kind: "found", url: next });
+        }}
       >
-        <BanIcon class="size-5 text-popover-muted" />
-      </CoverOption>
-      <button
-        type="button"
+        <Show when={props.url}>
+          {(url) => (
+            <CoverTile value="song" label="The song's cover" hint="The song's cover now" testid="cover-current">
+              <img src={url()} alt="" class="size-full object-cover" />
+            </CoverTile>
+          )}
+        </Show>
+        <For each={covers() ?? []}>
+          {(cover) => (
+            <CoverTile
+              value={cover.url}
+              label={`${cover.artist}, ${cover.album ?? cover.title} (${SOURCE_LABELS[cover.source]})`}
+              hint={describeCover(cover)}
+              testid="cover-option"
+            >
+              <img src={cover.preview} alt="" class="size-full object-cover" />
+            </CoverTile>
+          )}
+        </For>
+        <Show when={covers() === null}>
+          <span class={`${tileClass} pointer-events-none`} data-testid="cover-loading">
+            <LoaderCircleIcon class="size-4 animate-spin text-primary" aria-hidden="true" />
+            <span class="sr-only">Looking for covers</span>
+          </span>
+        </Show>
+        <CoverTile value={NONE} label="No cover" hint="No cover" testid="cover-none">
+          <BanIcon class="size-5 text-popover-muted" />
+        </CoverTile>
+      </RadioGroup>
+      <Button
+        variant="tile"
+        size="tile"
         disabled={busy()}
-        class={`${tileClass} flex-col gap-1 border border-dashed border-popover-line bg-transparent text-[9.5px] text-popover-muted outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-60`}
         aria-label="Choose an image"
         onClick={() => void apply("file")}
         data-testid="cover-choose"
       >
         <ImagePlusIcon class="size-4" />
         Choose
-      </button>
+      </Button>
     </div>
   );
 }
@@ -155,7 +172,11 @@ export function CoverDialog(props: {
 }) {
   return (
     <Dialog open={props.open} onOpenChange={(open: boolean) => props.onOpenChange(open)}>
-      <DialogContent class="w-[min(520px,calc(100vw-32px))]" data-testid="cover-dialog">
+      <DialogContent
+        class="w-[min(520px,calc(100vw-32px))]"
+        closeLabel="Close the cover dialog"
+        data-testid="cover-dialog"
+      >
         <DialogHeader>
           <DialogTitle>Change the cover</DialogTitle>
           <DialogDescription>Covers found for the song, an image of yours, or none.</DialogDescription>

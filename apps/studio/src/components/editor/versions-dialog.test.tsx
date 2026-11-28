@@ -1,11 +1,15 @@
 import { render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { createSignal } from "solid-js";
 import { describe, expect, it, vi } from "vitest";
 
 import type { ChartVersion } from "~/lib/native/types";
 
 import { type VersionActions, VersionsDialog } from "./versions-dialog";
+
+let approve = false;
+const agent = createAgent({ allow: (step) => !step.confirm || approve });
 
 const ago = (minutes: number) => new Date(Date.now() - minutes * 60_000).toISOString();
 
@@ -107,5 +111,39 @@ describe("versions dialog", () => {
     expect(actions.rename).not.toHaveBeenCalled();
     expect(labels()).toEqual(["Before Auto pitch", "First draft"]);
     expect(open()).toBe(true);
+  });
+
+  it("lets an agent save a version and rename one by the fields' names", async () => {
+    const { actions, user } = setup();
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    const saved = await agent.act({
+      steps: [
+        { ref: "New version's name", action: "setValue", args: ["Before the duet"] },
+        { ref: "Save version", action: "press" },
+      ],
+    });
+    expect(saved.ok, saved.error?.message).toBe(true);
+    await vi.waitFor(() => expect(actions.save).toHaveBeenCalledWith("Before the duet"));
+
+    await user.click(screen.getByRole("button", { name: "More for “First draft”" }));
+    await user.click(await screen.findByRole("menuitem", { name: "Rename" }));
+    await screen.findByRole("textbox", { name: "Version name" });
+    const renamed = await agent.act({ steps: [{ ref: "Version name", action: "setValue", args: ["Second draft"] }] });
+    expect(renamed.ok, renamed.error?.message).toBe(true);
+    await vi.waitFor(() => expect(actions.rename).toHaveBeenCalledExactlyOnceWith(kept[1], "Second draft"));
+  });
+
+  it("needs a person before an agent deletes a version", async () => {
+    const { actions } = setup();
+    await vi.waitFor(() => expect(rows()).toHaveLength(2));
+    const step = { ref: "More for “First draft”", action: "press", args: ["Delete"] };
+    approve = false;
+    const refused = await agent.act({ steps: [step] });
+    expect(refused.ok).toBe(false);
+    expect(actions.remove).not.toHaveBeenCalled();
+    approve = true;
+    const allowed = await agent.act({ steps: [step] });
+    expect(allowed.ok, allowed.error?.message).toBe(true);
+    await vi.waitFor(() => expect(actions.remove).toHaveBeenCalledExactlyOnceWith(kept[1]));
   });
 });

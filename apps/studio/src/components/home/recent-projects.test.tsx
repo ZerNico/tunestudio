@@ -1,10 +1,13 @@
 import { render, screen, within } from "@solidjs/testing-library";
 import userEvent from "@testing-library/user-event";
+import { createAgent } from "@ui-sdk/solid/agent";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { RecentProject } from "~/lib/recent-projects";
 
 import { RecentProjects } from "./recent-projects";
+
+const agent = createAgent();
 
 const project = (id: string, artist: string, title: string): RecentProject => ({
   id,
@@ -114,5 +117,28 @@ describe("RecentProjects", () => {
     await user.click(screen.getByRole("button", { name: "List" }));
     expect(screen.getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
     expect(localStorage.getItem("tunestudio.home.recentView")).toBe("list");
+  });
+
+  it("lets an agent search the projects and open one from its menu", async () => {
+    const { actions } = setup(projects);
+    const components = agent.snapshot().filter((entry) => !entry.offPage);
+    for (const entry of components) expect(entry.label, `${entry.component} ${entry.ref} has no name`).toBeTruthy();
+    const searched = await agent.act({
+      steps: [
+        { ref: "Search recent projects", action: "setValue", args: ["queen"] },
+        { ref: "Queen, Bohemian Rhapsody", action: "press", args: ["Open"] },
+      ],
+    });
+    expect(searched.ok, searched.error?.message).toBe(true);
+    expect(screen.getAllByTestId("recent-item")).toHaveLength(1);
+    expect(actions.onOpen).toHaveBeenCalledExactlyOnceWith(projects[1]);
+  });
+
+  it("lets an agent open a project from its menu in the list layout too", async () => {
+    localStorage.setItem("tunestudio.home.recentView", "list");
+    const { actions } = setup(projects);
+    const result = await agent.act({ steps: [{ ref: "Raum27, Oft gesagt", action: "press", args: ["Open"] }] });
+    expect(result.ok, result.error?.message).toBe(true);
+    expect(actions.onOpen).toHaveBeenCalledExactlyOnceWith(projects[0]);
   });
 });
