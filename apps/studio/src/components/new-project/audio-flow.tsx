@@ -5,8 +5,8 @@ import LoaderCircleIcon from "~icons/lucide/loader-circle";
 
 import { ToolsStep } from "~/components/home/tools-step";
 import { Button } from "~/components/ui/button";
+import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
 import { Note } from "~/components/ui/note";
 import { formatDuration, formatFileSize } from "~/lib/format";
 import type { AudioFileSummary } from "~/lib/import-files";
@@ -117,14 +117,14 @@ function audioSongStage(project: NewProject, path: () => string, reading: () => 
           {(file) => (
             <>
               <div class="grid grid-cols-2 gap-3">
-                <Label layout="stacked">
-                  Artist
+                <Field>
+                  <FieldLabel>Artist</FieldLabel>
                   <Input value={project.artist()} onValueChange={project.setArtist} data-testid="audio-artist" />
-                </Label>
-                <Label layout="stacked">
-                  Title
+                </Field>
+                <Field>
+                  <FieldLabel>Title</FieldLabel>
                   <Input value={project.title()} onValueChange={project.setTitle} data-testid="audio-title" />
-                </Label>
+                </Field>
               </div>
               <div class="flex items-center gap-3">
                 <span class="text-[11.5px] text-popover-foreground">Sung in</span>

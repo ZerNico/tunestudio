@@ -126,6 +126,15 @@ resources/icons/          # App icon: icon.svg → icon.png (macOS, with Apple's
 - Shared pieces: `ProgressBar` (`ui/progress-bar.tsx`, never a bare `<progress>`), `Note` (`ui/note.tsx`, a warning or error
   note in a dialog), `toastError(title, error)` (`ui/toast.tsx`: a failure toast that skips aborts, with
   `errorMessage`'s text)
+- Text fields with a caption are a `Field` (`ui/field.tsx`) with a `FieldLabel` above the `Input`, `Textarea` or
+  `Select`; a problem the app finds goes in a `FieldError` (with `match`) and `invalid` on the Field, which ties it to
+  the control. `Label` is for a control named from beside it (`for`)
+- Rows of controls (the title bar's edit controls, the transport's playback and view controls) are a `Toolbar`
+  (`ui/toolbar.tsx`): one tab stop, arrow keys between items. Items are `ToolbarButton`s (`IconButton` becomes one
+  inside a toolbar; a select joins with `render={(props) => <SelectTrigger {...props} />}`) or toggle groups. A radio
+  group or slider doesn't join, so a one-of-few choice in a toolbar is a `ToggleGroup` with `deselectable={false}`
+  and `variant="segment"`, and the volume sliders stay outside. With `pageKeysAfterClick`, the arrows go back to the
+  editor (nudging notes) after a click on an item, and `controlKey` reads its `data-pointer-focus`
 - Icons: `import SearchIcon from "~icons/lucide/search"`. Vite moves Lucide's stroke width onto the `<svg>`
   (1.75, overridable with `stroke-width`) and sizes icons 18px unless a class sets `size-*`
 

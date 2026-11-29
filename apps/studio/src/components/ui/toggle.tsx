@@ -14,7 +14,7 @@ export const toggleVariants = cva(
           "text-sage-67-2 data-pressed:border-primary-line data-pressed:bg-primary-soft data-pressed:text-primary",
         outline:
           "border-gray-22 text-sage-57 hover:bg-gray-16 hover:text-sage-87 data-pressed:border-lime-38 data-pressed:bg-sage-18-2 data-pressed:text-lime-83-2",
-        /** A segment that stands alone in its own well (a singer chip); a row of them is a `SegmentedControl`. */
+        /** A segment: alone in its own well (a singer chip), or in a `ToggleGroup` with the `segment` variant. */
         segment:
           "text-sage-63 hover:bg-transparent hover:text-white data-pressed:bg-sage-23-2 data-pressed:text-primary-text data-pressed:shadow-[inset_0_0_0_1px_#405040]",
         violet:
@@ -25,6 +25,8 @@ export const toggleVariants = cva(
         sm: "size-[30px]",
         xs: "h-[22px] rounded-[5px] px-[7px] text-[10px] [&_svg:not([class*='size-'])]:size-3",
         segment: "h-7 gap-1.5 rounded-[6px] px-3 text-[11.5px] [&_svg:not([class*='size-'])]:size-3.5",
+        /** Icons only, in a segmented well (the editor's tools). */
+        "segment-icon": "size-7 rounded-[6px] [&_svg:not([class*='size-'])]:size-3.5",
         lg: "h-[26px] gap-[5px] rounded-[5px] px-2 text-[10px] [&_svg:not([class*='size-'])]:size-3.5",
       },
     },

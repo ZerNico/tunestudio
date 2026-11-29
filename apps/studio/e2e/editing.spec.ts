@@ -269,8 +269,8 @@ test("makes a duet: adds and names a singer, gives them a line, hides them, expo
   // The first line ("Hello world") goes to Ben with Sung by.
   await notes.nth(0).click();
   await notes.nth(2).click({ modifiers: ["Shift"] });
-  await expect(page.getByRole("radio", { name: "Sung by P1" })).toBeChecked();
-  await page.getByRole("radio", { name: "Sung by Benji" }).click();
+  await expect(page.getByRole("button", { name: "Sung by P1" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "Sung by Benji" }).click();
   await expect(page.getByTestId("undo")).toHaveAttribute("aria-label", "Undo Move 3 notes to Benji");
   await expect(notes.and(page.locator('[data-singer="2"]'))).toHaveCount(3);
   await page.mouse.move(0, 0);

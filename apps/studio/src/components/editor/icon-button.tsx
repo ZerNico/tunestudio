@@ -1,13 +1,13 @@
 /**
  * The editor's icon buttons: an icon with its name (and key) in our tooltip, the key also on the button while the key
  * hints show (`KeyHint`). A toggle says whether it is on (`pressed`, drawn filled); others leave `pressed` out and say
- * what they do in their label (Mute).
+ * what they do in their label (Mute). Inside a `Toolbar` it is one of its items.
  */
 import type { JSX } from "@solidjs/web";
 import { Show } from "solid-js";
 
-import { Button } from "~/components/ui/button";
 import { Kbd } from "~/components/ui/kbd";
+import { ToolbarButton } from "~/components/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { keyHintsShown } from "~/lib/editor/key-hints";
 
@@ -47,7 +47,7 @@ export function IconButton(props: {
       <TooltipTrigger
         render={(triggerProps) => (
           // The trigger's props go first: its own click handler would replace the button's.
-          <Button
+          <ToolbarButton
             {...triggerProps}
             class="relative"
             variant={props.pressed ? "secondary" : "ghost"}
@@ -62,7 +62,7 @@ export function IconButton(props: {
           >
             {props.children}
             <KeyHint keys={props.shortcut} side={props.hintSide} />
-          </Button>
+          </ToolbarButton>
         )}
       />
       <TooltipContent>

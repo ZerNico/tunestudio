@@ -45,8 +45,9 @@ export function inMenu(target: EventTarget | null): boolean {
 
 /**
  * Whether `key` on `target` belongs to a focused control rather than to the editor: Enter presses a button and Tab
- * moves focus on, the arrows move a slider or a set of radios. Space stays the editor's (play and pause, as in every
- * audio editor), and arrows on a plain button still move notes.
+ * moves focus on, the arrows move a slider, a set of radios, or along a toolbar tabbed into. Space stays the editor's
+ * (play and pause, as in every audio editor), and arrows on a plain button, or a toolbar item just clicked
+ * (`data-pointer-focus`), still move notes.
  */
 export function controlKey(target: EventTarget | null, key: string): boolean {
   if (!(target instanceof Element)) return false;
@@ -55,7 +56,9 @@ export function controlKey(target: EventTarget | null, key: string): boolean {
       "button,a[href],[role=button],[role=switch],[role=checkbox],[role=radio],[role=tab],[role=slider]",
     );
   if (key.startsWith("Arrow") || key === "Home" || key === "End")
-    return !!target.closest("[role=slider],[role=radio],[role=tab],[role=radiogroup],[role=tablist]");
+    return !!target.closest(
+      "[role=slider],[role=radio],[role=tab],[role=radiogroup],[role=tablist],[role=toolbar]:not([data-pointer-focus])",
+    );
   return false;
 }
 

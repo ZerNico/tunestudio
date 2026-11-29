@@ -19,7 +19,8 @@ export type ToggleGroupProps = Omit<ComponentProps<typeof ToggleGroupPrimitive>,
 
 /**
  * shadcn/ui ToggleGroup on ui-sdk: its value is always an array of the pressed items' values. For one choice among a
- * few options, use `SegmentedControl` (a radio group) instead.
+ * few options, use `SegmentedControl` (a radio group) instead, except in a `Toolbar`: a radio group doesn't join its
+ * arrow keys, so there it is a group with `deselectable={false}` (and `variant="segment"` for the same look).
  */
 export function ToggleGroup(props: ToggleGroupProps) {
   const rest = omit(props, "class", "variant", "size", "spacing", "orientation", "children", "style");
@@ -31,17 +32,19 @@ export function ToggleGroup(props: ToggleGroupProps) {
       return props.size;
     },
     get spacing() {
-      return props.spacing ?? 2;
+      return props.spacing ?? (props.variant === "segment" ? 0.5 : 2);
     },
   };
   return (
     <ToggleGroupPrimitive
-      data-spacing={props.spacing ?? 2}
+      data-spacing={props.spacing ?? (props.variant === "segment" ? 0.5 : 2)}
       orientation={props.orientation ?? "horizontal"}
-      style={{ "--gap": String(props.spacing ?? 2) }}
+      style={{ "--gap": String(props.spacing ?? (props.variant === "segment" ? 0.5 : 2)) }}
       class={(state) =>
         cn(
           "group/toggle-group flex w-fit flex-row items-center gap-[--spacing(var(--gap))] rounded-lg data-[orientation=vertical]:flex-col data-[orientation=vertical]:items-stretch",
+          // A row of segments sits in a field well, like a `SegmentedControl`.
+          props.variant === "segment" && "border border-popover-line bg-field p-0.5",
           stateClass(props.class, state),
         )
       }

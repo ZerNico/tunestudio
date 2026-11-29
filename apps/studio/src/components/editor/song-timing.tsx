@@ -10,8 +10,8 @@ import PlayIcon from "~icons/lucide/play";
 import XIcon from "~icons/lucide/x";
 
 import { Button } from "~/components/ui/button";
+import { Field, FieldError, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
 import type { SongMarker } from "~/lib/editor/song-markers";
 import { TIMING_WORDS } from "~/lib/editor/timing-words";
 import { formatTime } from "~/lib/editor/view";
@@ -168,12 +168,11 @@ export function SongTiming(props: {
       />
       {/* Laid out like the song's fields above: two columns, labels on top. */}
       <div class="mt-1 grid grid-cols-2 gap-3">
-        <Label layout="stacked" title={TIMING_WORDS.gap}>
-          Gap (ms)
+        <Field invalid={gapProblem() ? true : undefined}>
+          <FieldLabel title={TIMING_WORDS.gap}>Gap (ms)</FieldLabel>
           <Input
             value={formatMs(props.gap)}
             inputmode="decimal"
-            aria-describedby={gapProblem() ? "gap-problem" : undefined}
             onCommit={(text) => {
               const typed = typedNumber(text);
               setGapProblem(typed === null || typed === undefined ? null : props.actions.setGap(typed / 1000));
@@ -183,10 +182,15 @@ export function SongTiming(props: {
             }}
             data-testid="gap"
           />
-        </Label>
+          <Show when={gapProblem()}>
+            <FieldError match role="alert" data-testid="gap-problem">
+              {gapProblem()}
+            </FieldError>
+          </Show>
+        </Field>
         <Show when={props.hasVideo}>
-          <Label layout="stacked" title={TIMING_WORDS.videoOffset}>
-            Video offset (s)
+          <Field>
+            <FieldLabel title={TIMING_WORDS.videoOffset}>Video offset (s)</FieldLabel>
             <Input
               value={props.song.videoGap === null ? "" : String(props.song.videoGap)}
               placeholder="0"
@@ -200,14 +204,9 @@ export function SongTiming(props: {
               }}
               data-testid="video-gap"
             />
-          </Label>
+          </Field>
         </Show>
       </div>
-      <Show when={gapProblem()}>
-        <p id="gap-problem" class="m-0 text-[11px] text-destructive" role="alert">
-          {gapProblem()}
-        </p>
-      </Show>
     </div>
   );
 }

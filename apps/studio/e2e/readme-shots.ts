@@ -261,7 +261,7 @@ try {
     await page.mouse.down();
     await page.mouse.move(to - 6, roll.y + roll.height - 4, { steps: 6 });
     await page.mouse.up();
-    await page.getByTestId("sung-by").getByRole("radio").nth(1).click();
+    await page.getByTestId("sung-by").getByRole("button").nth(1).click();
     await page.mouse.move(0, 0);
     publish(await shot(studio, "editor-duet"), "editor-duet");
   } finally {

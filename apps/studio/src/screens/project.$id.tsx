@@ -35,6 +35,7 @@ import { TitleBar } from "~/components/title-bar";
 import { Button } from "~/components/ui/button";
 import { ProgressBar } from "~/components/ui/progress-bar";
 import { toast, toastError } from "~/components/ui/toast";
+import { Toolbar } from "~/components/ui/toolbar";
 import type { TimeRange } from "~/lib/chart-range";
 import { onMenuCommand, platform } from "~/lib/desktop";
 import {
@@ -965,7 +966,7 @@ export default function ProjectScreen() {
     <div class="flex h-dvh min-h-0 flex-col overflow-hidden bg-background" data-testid="project">
       <TitleBar
         start={
-          <>
+          <Toolbar aria-label="Edit" pageKeysAfterClick>
             <HistoryButton
               label={doc().undoLabel()}
               action="Undo"
@@ -1002,7 +1003,7 @@ export default function ProjectScreen() {
                 onAssign={(index) => editing.commands.assign(index)}
               />
             </Show>
-          </>
+          </Toolbar>
         }
       >
         <div class="mr-auto flex min-w-0 items-center gap-1.5">

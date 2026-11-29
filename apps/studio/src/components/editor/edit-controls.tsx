@@ -11,9 +11,9 @@ import SquareIcon from "~icons/lucide/square";
 import WandSparklesIcon from "~icons/lucide/wand-sparkles";
 import WrapTextIcon from "~icons/lucide/wrap-text";
 
-import { Button } from "~/components/ui/button";
 import { Kbd } from "~/components/ui/kbd";
-import { SegmentedControl, SegmentedControlItem } from "~/components/ui/segmented-control";
+import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
+import { ToolbarButton } from "~/components/ui/toolbar";
 import { Tooltip, TooltipContent, TooltipTrigger } from "~/components/ui/tooltip";
 import { keyOf, SHORTCUTS } from "~/lib/editor/shortcuts";
 import { type Tool, TOOLS } from "~/lib/editor/tools";
@@ -49,14 +49,17 @@ const TOOL_ICONS: Record<Tool, (props: { class?: string }) => JSX.Element> = {
   split: ScissorsIcon,
 };
 
-/** The tools as icons; each tooltip names it and its key. */
+/** The tools as icons, one always pressed; each tooltip names it and its key. */
 export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; class?: string }) {
   return (
-    <SegmentedControl
+    <ToggleGroup
       class={props.class}
+      variant="segment"
+      size="segment-icon"
       aria-label="Tool"
-      value={props.tool}
-      onValueChange={(value) => {
+      value={[props.tool]}
+      deselectable={false}
+      onValueChange={([value]) => {
         const next = TOOLS.find((entry) => entry.tool === value);
         if (next) props.onTool(next.tool);
       }}
@@ -69,9 +72,8 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
             <Tooltip>
               <TooltipTrigger
                 render={(triggerProps) => (
-                  <SegmentedControlItem
+                  <ToggleGroupItem
                     {...triggerProps}
-                    size="icon"
                     class="relative"
                     value={entry.tool}
                     aria-label={entry.label}
@@ -79,7 +81,7 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
                   >
                     <Icon />
                     <KeyHint keys={entry.key} />
-                  </SegmentedControlItem>
+                  </ToggleGroupItem>
                 )}
               />
               <TooltipContent>
@@ -89,7 +91,7 @@ export function ToolSwitch(props: { tool: Tool; onTool: (tool: Tool) => void; cl
           );
         }}
       </For>
-    </SegmentedControl>
+    </ToggleGroup>
   );
 }
 
@@ -124,7 +126,7 @@ export function AutoPitchButton(props: {
       <Tooltip>
         <TooltipTrigger
           render={(triggerProps) => (
-            <Button
+            <ToolbarButton
               {...triggerProps}
               variant="ghost"
               size="sm"
@@ -140,7 +142,7 @@ export function AutoPitchButton(props: {
               <Show when={props.percent !== null}>
                 <span class="tabular-nums">{Math.round(props.percent!)}%</span>
               </Show>
-            </Button>
+            </ToolbarButton>
           )}
         />
         <TooltipContent>Stop auto pitch</TooltipContent>
@@ -196,8 +198,8 @@ export function LineBreakButton(props: { onAdd: () => void }) {
 }
 
 /**
- * Sung by, in a duet with notes selected: which singer sings them (neither checked when they're both singers'), and
- * choosing the other one gives them all to that singer.
+ * Sung by, in a duet with notes selected: which singer sings them (neither pressed when they're both singers'), and
+ * pressing the other one gives them all to that singer.
  */
 export function SungBySwitch(props: {
   singers: { index: number; label: string }[];
@@ -207,27 +209,30 @@ export function SungBySwitch(props: {
   return (
     <div class="ml-2 flex items-center gap-1.5" data-testid="sung-by">
       <span class="text-[11px] text-muted-foreground">Sung by</span>
-      <SegmentedControl
+      <ToggleGroup
+        variant="segment"
+        size="segment"
         aria-label="Sung by"
-        value={props.sungBy.length === 1 ? String(props.sungBy[0]) : null}
-        onValueChange={(value) => {
-          if (value !== null) props.onAssign(Number(value));
+        value={props.sungBy.length === 1 ? [String(props.sungBy[0])] : []}
+        deselectable={false}
+        onValueChange={([value]) => {
+          if (value !== undefined) props.onAssign(Number(value));
         }}
       >
         {/* Keyed: the screen makes new label objects on every edit, and a focused button must stay. */}
         <For each={props.singers} keyed={(singer) => singer.index}>
           {(singer) => (
-            <SegmentedControlItem value={String(singer().index)} aria-label={`Sung by ${singer().label}`}>
+            <ToggleGroupItem value={String(singer().index)} aria-label={`Sung by ${singer().label}`}>
               <span
                 data-singer={singer().index}
                 class="size-2 rounded-full bg-primary data-[singer=2]:bg-violet-text"
                 aria-hidden="true"
               />
               {singer().label}
-            </SegmentedControlItem>
+            </ToggleGroupItem>
           )}
         </For>
-      </SegmentedControl>
+      </ToggleGroup>
     </div>
   );
 }

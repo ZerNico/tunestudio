@@ -16,8 +16,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
+import { Field, FieldLabel } from "~/components/ui/field";
 import { Input } from "~/components/ui/input";
-import { Label } from "~/components/ui/label";
 import { formatNumber } from "~/lib/format";
 import type { SongFields } from "~/lib/native/contract";
 import type { EditorSong, LyricsLine } from "~/lib/native/types";
@@ -53,7 +53,7 @@ const optional = (text: string) => text.trim() || null;
  * A text field saved when it is left (or Enter is pressed). Afterwards it shows the value as saved: tidied, or as it
  * was when `save` refused the text or nothing changed.
  */
-function Field(props: {
+function TextField(props: {
   label: string;
   value: string;
   placeholder?: string;
@@ -62,8 +62,8 @@ function Field(props: {
   inputmode?: "numeric" | "text";
 }) {
   return (
-    <Label layout="stacked">
-      {props.label}
+    <Field>
+      <FieldLabel>{props.label}</FieldLabel>
       <Input
         value={props.value}
         placeholder={props.placeholder}
@@ -74,7 +74,7 @@ function Field(props: {
         }}
         data-testid={props.testid}
       />
-    </Label>
+    </Field>
   );
 }
 
@@ -111,7 +111,7 @@ export function SongDetailsDialog(props: {
         </DialogHeader>
         <DialogBody>
           <div class="grid grid-cols-2 gap-3">
-            <Field
+            <TextField
               label="Title"
               value={props.song.title}
               testid="song-title"
@@ -119,7 +119,7 @@ export function SongDetailsDialog(props: {
                 if (text.trim()) change("Change title", { title: text.trim() });
               }}
             />
-            <Field
+            <TextField
               label="Artist"
               value={props.song.artist}
               testid="song-artist"
@@ -127,14 +127,14 @@ export function SongDetailsDialog(props: {
                 if (text.trim()) change("Change artist", { artist: text.trim() });
               }}
             />
-            <Field
+            <TextField
               label="Languages"
               value={props.song.language.join(", ")}
               placeholder="English, German"
               testid="song-languages"
               save={(text) => change("Change languages", { language: listFrom(text) })}
             />
-            <Field
+            <TextField
               label="Year"
               value={props.song.year === null ? "" : String(props.song.year)}
               inputmode="numeric"
@@ -144,28 +144,28 @@ export function SongDetailsDialog(props: {
                 if (year !== undefined) change("Change year", { year });
               }}
             />
-            <Field
+            <TextField
               label="Genre"
               value={props.song.genre ?? ""}
               placeholder="e.g. Pop"
               testid="song-genre"
               save={(text) => change("Change genre", { genre: optional(text) })}
             />
-            <Field
+            <TextField
               label="Edition"
               value={props.song.edition ?? ""}
               placeholder="e.g. SingStar Pop"
               testid="song-edition"
               save={(text) => change("Change edition", { edition: optional(text) })}
             />
-            <Field
+            <TextField
               label="Creator"
               value={props.song.creator ?? ""}
               placeholder="Who made the chart"
               testid="song-creator"
               save={(text) => change("Change creator", { creator: optional(text) })}
             />
-            <Field
+            <TextField
               label="Tags"
               value={props.song.tags.join(", ")}
               placeholder="live, acoustic"
@@ -173,7 +173,7 @@ export function SongDetailsDialog(props: {
               save={(text) => change("Change tags", { tags: listFrom(text) })}
             />
             <div class="col-span-2">
-              <Field
+              <TextField
                 label="YouTube video"
                 value={props.song.youtubeId ? watchUrl(props.song.youtubeId) : ""}
                 testid="song-youtube"
@@ -190,7 +190,7 @@ export function SongDetailsDialog(props: {
               />
             </div>
             <div class="col-span-2">
-              <Field
+              <TextField
                 label="YouTube audio"
                 value={props.song.youtubeAudioId ? watchUrl(props.song.youtubeAudioId) : ""}
                 testid="song-youtube-audio"
@@ -206,7 +206,7 @@ export function SongDetailsDialog(props: {
               {/* Keyed by id: every edit makes new singer objects, and the fields (with their focus) must stay. */}
               <For each={props.singers} keyed={(singer) => singer.id}>
                 {(singer) => (
-                  <Field
+                  <TextField
                     label={`Singer ${singer().index}`}
                     value={singer().name ?? ""}
                     placeholder={`P${singer().index}`}

@@ -21,6 +21,11 @@ describe("which keys the editor takes", () => {
     expect(controlKey(button, " ")).toBe(false);
     expect(controlKey(button, "ArrowLeft")).toBe(false);
     expect(controlKey(element('<div role="slider" id="s"></div>', "#s"), "ArrowLeft")).toBe(true);
+    // A toolbar's arrows move along it once tabbed into; after a click they move notes again.
+    expect(controlKey(element('<div role="toolbar"><button id="t"></button></div>', "#t"), "ArrowLeft")).toBe(true);
+    expect(
+      controlKey(element('<div role="toolbar" data-pointer-focus><button id="t"></button></div>', "#t"), "ArrowLeft"),
+    ).toBe(false);
     expect(controlKey(document.body, "Enter")).toBe(false);
   });
 

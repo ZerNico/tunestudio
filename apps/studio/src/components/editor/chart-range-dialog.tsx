@@ -10,7 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "~/components/ui/dialog";
-import { Label } from "~/components/ui/label";
+import { Field, FieldLabel } from "~/components/ui/field";
 import { ProgressBar } from "~/components/ui/progress-bar";
 import { Select, SelectContent, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Textarea } from "~/components/ui/textarea";
@@ -127,10 +127,9 @@ export function ChartRangeDialog(props: {
             {formatTime(scope()?.start ?? 0)} to {formatTime(scope()?.end ?? 0)} · {scope()?.count ?? 0}{" "}
             {scope()?.count === 1 ? "note" : "notes"} replaced
           </p>
-          <Label layout="stacked">
-            Lyrics
+          <Field>
+            <FieldLabel>Lyrics</FieldLabel>
             <Textarea
-              id="range-lyrics"
               class="max-h-72 min-h-40"
               value={text()}
               disabled={props.job.busy()}
@@ -141,7 +140,7 @@ export function ChartRangeDialog(props: {
                 setText(value);
               }}
             />
-          </Label>
+          </Field>
           <Show when={props.job.busy()}>
             <output class="block space-y-2">
               <p class="m-0 text-xs text-popover-foreground">{props.job.progress()?.step ?? "Preparing the range…"}</p>
