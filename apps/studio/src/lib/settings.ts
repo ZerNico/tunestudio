@@ -58,12 +58,20 @@ export const GameSettings = Schema.Struct({
   }),
 });
 
-/** What a made chart gets. */
+/**
+ * The UltraStar format version exported songs are written in: the newest, v1 as published, or the unversioned
+ * format older editors and games read (no `#VERSION`, the audio as `#MP3` only).
+ */
+export const EXPORT_FORMATS = ["1.2.0", "1.0.0", "unversioned"] as const;
+
+/** What a made chart gets, and how songs are exported. */
 export const ChartSettings = Schema.Struct({
   /** Golden notes picked for made charts; off leaves every note normal. */
   goldenNotes: Schema.Boolean,
   /** The `#CREATOR` new projects start with ("" for none). */
   creator: Schema.String,
+  /** The format "Export for games" and Try in game write (USDB's export follows USDB). */
+  exportFormat: Schema.Literals(EXPORT_FORMATS),
 });
 
 export const Settings = Schema.Struct({
@@ -77,6 +85,7 @@ export type Settings = typeof Settings.Type;
 export type AudioFormat = Settings["audio"]["format"];
 export type AudioNormalization = Settings["audio"]["normalization"];
 export type VideoFormat = Settings["video"]["format"];
+export type ExportFormat = Settings["chart"]["exportFormat"];
 
 /** Whether downloaded audio is encoded at the bitrate set: MP3 and Ogg always, M4A and Opus only to normalize it. */
 export function encodesAudio(audio: Settings["audio"]): boolean {
@@ -87,7 +96,7 @@ export function encodesAudio(audio: Settings["audio"]): boolean {
 export const DEFAULT_SETTINGS: Settings = {
   audio: { format: "m4a", bitrate: 256, normalization: "off" },
   video: { download: true, format: "mp4", maxResolution: 1080, maxFps: 60 },
-  chart: { goldenNotes: true, creator: "" },
+  chart: { goldenNotes: true, creator: "", exportFormat: "1.2.0" },
   newProject: { language: null },
   games: { last: null, paths: { "tune-perfect": null, usdx: null, vocaluxe: null, performous: null } },
 };
@@ -132,6 +141,7 @@ export function settingsFrom(stored: unknown): Settings {
     chart: {
       goldenNotes: pick("chart", "goldenNotes", ChartSettings.fields.goldenNotes),
       creator: pick("chart", "creator", ChartSettings.fields.creator),
+      exportFormat: pick("chart", "exportFormat", ChartSettings.fields.exportFormat),
     },
     newProject: { language: pick("newProject", "language", NewProjectSettings.fields.language) },
     games: {
@@ -158,6 +168,12 @@ export const AUDIO_NORMALIZATION_LABELS: Record<AudioNormalization, string> = {
   off: "Off",
   replaygain: "ReplayGain tags",
   rewrite: "Normalize the audio",
+};
+
+export const EXPORT_FORMAT_LABELS: Record<ExportFormat, string> = {
+  "1.2.0": "1.2.0 (newest)",
+  "1.0.0": "1.0.0",
+  unversioned: "Unversioned (older editors)",
 };
 
 export const VIDEO_FORMAT_LABELS: Record<VideoFormat, string> = {

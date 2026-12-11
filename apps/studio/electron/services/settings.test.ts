@@ -56,7 +56,7 @@ describe("AppSettings", () => {
     fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { chart: { goldenNotes: false, creator: 3 } } }));
     expect(await run(AppSettings.use((settings) => settings.get))).toEqual({
       ...DEFAULT_SETTINGS,
-      chart: { goldenNotes: false, creator: "" },
+      chart: { ...DEFAULT_SETTINGS.chart, goldenNotes: false },
     });
   });
 

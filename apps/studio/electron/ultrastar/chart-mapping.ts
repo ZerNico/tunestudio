@@ -12,6 +12,7 @@ import {
 } from "@tunestudio/ultrastar";
 
 import { fixApostrophes } from "../../src/lib/apostrophes";
+import type { ExportFormat } from "../../src/lib/settings";
 import { formatMetaTags, parseMetaTags, sourceMetaTags } from "./meta-tags";
 
 /*
@@ -251,16 +252,21 @@ export function emptySingerWarnings(chart: ProjectChart): string[] {
 export type MediaHeaders = Partial<Record<(typeof MEDIA_HEADERS)[number], string>>;
 
 /**
- * The chart for an export: the song's headers (version 1.2.0, modelled headers in a fixed
+ * The chart for an export: the song's headers (`#VERSION` as `format` says, modelled headers in a fixed
  * order, then the extra headers in their original order) and its notes in seconds. The
- * serializer quantizes the notes to the BPM grid.
+ * serializer quantizes the notes to the BPM grid. An unversioned file names its audio with `#MP3` only:
+ * the format has no `#AUDIO`.
  */
-export function projectToChart(chart: ProjectChart, mediaHeaders: MediaHeaders): ChartDocument {
+export function projectToChart(
+  chart: ProjectChart,
+  mediaHeaders: MediaHeaders,
+  format: ExportFormat = "1.2.0",
+): ChartDocument {
   const { song } = chart;
   const grid: ChartGrid = { bpm: song.bpm, gap: song.gap * 1000 };
   const singing = singingSingers(chart);
   const duet = singing.length > 1;
-  const metadata: Record<string, string> = { VERSION: "1.2.0" };
+  const metadata: Record<string, string> = format === "unversioned" ? {} : { VERSION: format };
   const set = (key: string, value: string | number | null | undefined) => {
     if (value === null || value === undefined || value === "") return;
     metadata[key] = typeof value === "number" ? headerNumber(value) : value;
@@ -279,7 +285,11 @@ export function projectToChart(chart: ProjectChart, mediaHeaders: MediaHeaders):
   set("GENRE", song.genre);
   set("YEAR", song.year);
   set("CREATOR", song.creator);
-  for (const key of MEDIA_HEADERS) set(key, mediaHeaders[key]);
+  const unversioned = format === "unversioned";
+  for (const key of MEDIA_HEADERS) {
+    if (key === "AUDIO" && unversioned) continue;
+    set(key, key === "MP3" && unversioned ? (mediaHeaders.MP3 ?? mediaHeaders.AUDIO) : mediaHeaders[key]);
+  }
   set("BPM", song.bpm);
   set("GAP", song.gap * 1000);
   set("VIDEOGAP", song.videoGap);

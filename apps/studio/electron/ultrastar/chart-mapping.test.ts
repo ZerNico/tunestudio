@@ -141,6 +141,34 @@ describe("projectToChart", () => {
     );
   });
 
+  it("writes the version asked for, and the unversioned format with #MP3 for the audio", () => {
+    const { chart: project } = chartToProject(chart(["#TITLE:T", "#ARTIST:A", "#BPM:300", ": 0 2 0 a"]));
+    const media = { AUDIO: "A - T.m4a", MP3: "A - T.m4a", VOCALS: "A - T [VOC].m4a" };
+    const head = (format?: "1.2.0" | "1.0.0" | "unversioned") =>
+      serializeUltraStar(projectToChart(project, media, format))
+        .split("\n")
+        .slice(0, 6);
+    expect(head("1.0.0")).toEqual([
+      "#VERSION:1.0.0",
+      "#TITLE:T",
+      "#ARTIST:A",
+      "#AUDIO:A - T.m4a",
+      "#MP3:A - T.m4a",
+      "#VOCALS:A - T [VOC].m4a",
+    ]);
+    expect(head()[0]).toBe("#VERSION:1.2.0");
+    expect(head("unversioned")).toEqual([
+      "#TITLE:T",
+      "#ARTIST:A",
+      "#MP3:A - T.m4a",
+      "#VOCALS:A - T [VOC].m4a",
+      "#BPM:300",
+      "#GAP:0",
+    ]);
+    // Without its own #MP3, the audio is still named.
+    expect(projectToChart(project, { AUDIO: "A - T.m4a" }, "unversioned").metadata.MP3).toBe("A - T.m4a");
+  });
+
   it("rewrites source metadata for games instead of reviving imported sources", () => {
     const { chart: project } = chartToProject(chart(["#BPM:300"]));
     project.song.extraHeaders = [["VIDEO", "a=dQw4w9WgXcQ,v=kPBzTxZQG5Q,co=cover.jpg"]];
