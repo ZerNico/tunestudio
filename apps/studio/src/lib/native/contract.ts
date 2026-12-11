@@ -184,6 +184,8 @@ export const DraftChartInput = Schema.Struct({
   draftId: Schema.String,
   /** The lyrics the chart is made from. */
   lines: ProjectLyrics.fields.lines,
+  /** Where they came from: the user's own keep their line breaks and bracketed words. */
+  source: Schema.optional(ProjectLyrics.fields.source),
   /** The language they are sung in (ISO 639-1). */
   language: Schema.String,
 });

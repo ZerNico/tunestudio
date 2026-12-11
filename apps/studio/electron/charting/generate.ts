@@ -82,6 +82,8 @@ export interface ChartSource {
   vocalsFile: string;
   audioFile: string;
   lines: readonly { start: number | null; text: string }[];
+  /** The user wrote the lyrics: their lines and bracketed words are charted as written. */
+  ownLines?: boolean;
   language: ChartLanguage;
 }
 
@@ -120,7 +122,14 @@ export function chartFromFiles(
     const result = yield* abortable({
       try: (signal) => {
         return makeChart(
-          { vocals16k, vocals44k, mix22k, lines, language: source.language },
+          {
+            vocals16k,
+            vocals44k,
+            mix22k,
+            lines,
+            ownLines: source.ownLines,
+            language: source.language,
+          },
           chartEngines(addon, models, signal),
           (step, percent) =>
             Effect.runFork(onProgress({ step: STEPS[step], done: percent, total: 100, unit: "percent" })),

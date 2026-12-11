@@ -79,7 +79,12 @@ export function listenToDraft(
  * created. A chart made before is forgotten first, so a failed or cancelled one leaves none.
  */
 export function makeDraftChart(
-  input: { draftId: string; lines: readonly { start: number | null; text: string }[]; language: string },
+  input: {
+    draftId: string;
+    lines: readonly { start: number | null; text: string }[];
+    source?: "lrclib" | "whisper" | "user";
+    language: string;
+  },
   onProgress: (progress: Progress) => Effect.Effect<void> = () => Effect.void,
 ) {
   return Effect.gen(function* () {
@@ -94,7 +99,13 @@ export function makeDraftChart(
       });
     }
     const { chart, pitch } = yield* chartFromFiles(
-      { vocalsFile: draft.media.vocals, audioFile: draft.media.audio, lines: input.lines, language },
+      {
+        vocalsFile: draft.media.vocals,
+        audioFile: draft.media.audio,
+        lines: input.lines,
+        ownLines: input.source === "user",
+        language,
+      },
       PLACEHOLDER_DETAILS,
       onProgress,
     );

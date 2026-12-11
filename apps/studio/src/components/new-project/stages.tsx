@@ -65,7 +65,11 @@ export function chartStage(project: NewProject): Stage {
       setMaking(null);
       try {
         const made = await follow(
-          () => native.drafts.makeChart({ draftId: draft.draftId, lines: lyrics.lines, language }, { signal }),
+          () =>
+            native.drafts.makeChart(
+              { draftId: draft.draftId, lines: lyrics.lines, source: lyrics.source, language },
+              { signal },
+            ),
           signal,
           setMaking,
         );

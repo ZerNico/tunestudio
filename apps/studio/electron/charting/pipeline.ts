@@ -71,6 +71,11 @@ export interface ChartInput {
   /** The whole song, mono, at 22.05 kHz (beats). */
   mix22k: Float32Array;
   lines: LyricLine[];
+  /**
+   * The user wrote the lyrics: their line breaks stay (no splitting of long lines) and so do words in brackets (found
+   * lyrics' backing vocals are left out, but a user's brackets are often parts they want charted).
+   */
+  ownLines?: boolean;
   language: ChartLanguage;
   /** Editor passage: keep its grid and lyric lines, with acoustic context outside this local window. */
   passage?: { start: number; end: number; grid: Grid; songMidi: Float32Array };
@@ -101,16 +106,26 @@ export function gameLanguage(language: ChartLanguage): number {
 
 /** Backing vocals in brackets ("(oh oh)") left out: forcing them into the alignment drags the next lines along. */
 export function dropBacking(lines: readonly LyricLine[]): LyricLine[] {
-  return lines
-    .map((line) => ({
+  return withWords(
+    lines.map((line) => ({
       ...line,
       text: line.text
         .replace(/\([^)]*\)?/gu, " ")
         .split(/\s+/u)
         .filter(Boolean)
         .join(" "),
-    }))
-    .filter((line) => line.text.split(" ").some((w) => isWord(w)));
+    })),
+  );
+}
+
+/** The lines with something to sing (a line of only punctuation has nothing to align). */
+function withWords(lines: readonly LyricLine[]): LyricLine[] {
+  return lines.filter((line) => line.text.split(/\s+/u).some((w) => isWord(w)));
+}
+
+/** The whole song's lyrics as they are aligned: found ones without backing vocals, the user's own as written. */
+export function linesToAlign(lines: readonly LyricLine[], own: boolean): LyricLine[] {
+  return own ? withWords(lines) : dropBacking(lines);
 }
 
 /**
@@ -164,7 +179,7 @@ export async function makeChart(
     }
   };
   const { aligned, fit } = await alignStage({
-    lines: input.passage ? input.lines : dropBacking(input.lines),
+    lines: input.passage ? input.lines : linesToAlign(input.lines, input.ownLines ?? false),
     window: input.passage ? { start: input.passage.start, end: input.passage.end } : undefined,
     language: input.language.code,
     frames: aligner.frames,
@@ -249,7 +264,7 @@ export async function makeChart(
   );
   signal?.throwIfAborted();
   fixOctaves(noteLines, grid, track, tuning, harmonicPairs(ratios));
-  const finished = finishLines(input.passage ? noteLines : splitLines(noteLines, grid), grid);
+  const finished = finishLines(input.passage || input.ownLines ? noteLines : splitLines(noteLines, grid), grid);
   keepNotesApart(finished.lines);
   codaOnHold(finished.lines, input.language.name);
   // Golden notes for whole songs only, on the lines the player sees.
