@@ -859,7 +859,7 @@ describe("chart and finish stages", () => {
     expect(items.map((item) => item.dataset.state)).toEqual(["done", "done", "done", "active", "waiting", "waiting"]);
     expect(screen.getByTestId("step")).toHaveTextContent("2");
     expect(native.drafts.makeChart).toHaveBeenCalledWith(
-      { draftId: "draft-1", lines: LYRICS.lines, language: "en" },
+      { draftId: "draft-1", lines: LYRICS.lines, source: "lrclib", language: "en" },
       expect.anything(),
     );
     finish();
