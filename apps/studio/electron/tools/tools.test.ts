@@ -485,4 +485,73 @@ describe("downloads", () => {
     );
     expect(insecure.message).toBe("Downloads from 127.0.0.1 aren't allowed.");
   });
+
+  /**
+   * A server whose connection breaks: the first request for `/flaky` sends half the file and then cuts it off, later
+   * ones honour a range (`ranges: false` ignores it and sends the whole file); `/busy` answers 503 once.
+   */
+  function flakyServer(bytes: Uint8Array, options: { ranges: boolean }) {
+    const seen: (string | undefined)[] = [];
+    let busy = true;
+    const instance = http.createServer((request, response) => {
+      seen.push(request.headers.range);
+      if (request.url === "/busy" && busy) {
+        busy = false;
+        return response.writeHead(503).end();
+      }
+      if (seen.length === 1) {
+        // Says the whole file comes, sends half and closes: the download sees the connection break off.
+        response.writeHead(200, { "content-length": bytes.byteLength });
+        response.write(bytes.subarray(0, bytes.byteLength / 2), () => response.socket?.end());
+        return;
+      }
+      const from = Number(/^bytes=(\d+)-$/.exec(request.headers.range ?? "")?.[1] ?? 0);
+      if (options.ranges && from > 0) {
+        response.writeHead(206, { "content-length": bytes.byteLength - from });
+        return response.end(bytes.subarray(from));
+      }
+      response.writeHead(200, { "content-length": bytes.byteLength }).end(bytes);
+    });
+    return new Promise<{ base: string; seen: typeof seen }>((resolve) =>
+      instance.listen(0, "127.0.0.1", () => {
+        cleanups.push(() => instance.close());
+        resolve({ base: `http://127.0.0.1:${(instance.address() as { port: number }).port}`, seen });
+      }),
+    );
+  }
+
+  const quickRetries = downloadsLayer({ hosts: ["127.0.0.1"], allowHttp: true, retryDelaysMs: [1, 1] });
+
+  it("carries on where a dropped connection stopped", async () => {
+    const bytes = Buffer.from(Array.from({ length: 400_000 }, (_, i) => i % 251));
+    const { base, seen } = await flakyServer(bytes, { ranges: true });
+    const { dir, cleanup } = tempDir();
+    cleanups.push(cleanup);
+    const result = await Effect.runPromise(
+      Downloads.use((downloads) => downloads.file(`${base}/flaky`, path.join(dir, "file"), () => Effect.void)).pipe(
+        Effect.provide(quickRetries),
+      ),
+    );
+    expect(result).toEqual({ sha256: sha256(bytes), size: bytes.byteLength });
+    expect(fs.readFileSync(path.join(dir, "file")).equals(bytes)).toBe(true);
+    // The second request asked only for the rest.
+    expect(seen[0]).toBeUndefined();
+    expect(seen[1]).toMatch(/^bytes=\d+-$/);
+  });
+
+  it("starts over when the server sends the whole file again, and waits out a busy server", async () => {
+    const bytes = Buffer.from(Array.from({ length: 400_000 }, (_, i) => i % 249));
+    const { base } = await flakyServer(bytes, { ranges: false });
+    const { dir, cleanup } = tempDir();
+    cleanups.push(cleanup);
+    const fetchFile = (route: string, name: string) =>
+      Effect.runPromise(
+        Downloads.use((downloads) => downloads.file(`${base}${route}`, path.join(dir, name), () => Effect.void)).pipe(
+          Effect.provide(quickRetries),
+        ),
+      );
+    expect(await fetchFile("/flaky", "a")).toEqual({ sha256: sha256(bytes), size: bytes.byteLength });
+    expect(fs.readFileSync(path.join(dir, "a")).equals(bytes)).toBe(true);
+    expect(await fetchFile("/busy", "b")).toEqual({ sha256: sha256(bytes), size: bytes.byteLength });
+  });
 });
