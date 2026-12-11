@@ -8,7 +8,7 @@ import { AlignFailed, alignStage, type LineTimingFit, type LyricLine } from "./a
 import { splitWords } from "./aligner-text";
 import { beatTimes } from "./beats";
 import { assign } from "./boundary";
-import { codaOnHold, keepNotesApart } from "./charter-style";
+import { codaOnHold, endLinesAtFade, keepNotesApart } from "./charter-style";
 import { markGolden } from "./golden";
 import { fitGrid, makeGrid, roundTempo, startAtFirstNote, toSec, type Grid } from "./grid";
 import {
@@ -268,6 +268,7 @@ export async function makeChart(
   fixOctaves(noteLines, grid, track, tuning, harmonicPairs(ratios));
   const finished = finishLines(input.passage || input.ownLines ? noteLines : splitLines(noteLines, grid), grid);
   keepNotesApart(finished.lines);
+  endLinesAtFade(finished.lines, grid, track);
   codaOnHold(finished.lines, input.language.name);
   // Golden notes for whole songs only, on the lines the player sees.
   if (!input.passage && input.goldenNotes !== false)

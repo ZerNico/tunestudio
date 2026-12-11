@@ -1,8 +1,9 @@
 /**
  * What the finished chart gets beyond the PoC's `build_song` (which `finishLines` reproduces): a beat between notes, as
- * usdb_syncer makes it on download, and a held syllable's closing consonants on its last held note, where charters
- * put them.
+ * usdb_syncer makes it on download, a held syllable's closing consonants and punctuation on its last held note, where
+ * charters put them, and line ends that stop where the voice fades.
  */
+import { toSec, unit, type Grid } from "./grid";
 import type { Note } from "./notes";
 import { nuclei } from "./syllables";
 
@@ -61,5 +62,45 @@ export function codaOnHold(lines: Note[][], language: string): void {
       hold.text = `~${coda}${moved}${space}`;
       i = last;
     }
+  }
+}
+
+/** How far below a line's last note's own peak its loudness may fall before the note ends there, in dB. */
+const FADE_DB = 15;
+/** The note goes on this long past its last loud frame (the voice doesn't stop on a frame), in seconds. */
+const FADE_MARGIN = 0.05;
+/** Notes that run on less than this past the fade are left as they are, in seconds. */
+const FADE_SLACK = 0.15;
+
+/**
+ * Ends each line's last note where its loudness has fallen `FADE_DB` below the note's peak (in place). Held notes at
+ * the end of a line ran on through the reverb or backing singers left in the vocals, a second or more past where
+ * charters end them; the notes inside a line end at the next syllable anyway.
+ */
+export function endLinesAtFade(lines: Note[][], grid: Grid, track: { times: Float64Array; rms: Float32Array }): void {
+  const firstFrame = (t: number) => {
+    let lo = 0;
+    let hi = track.times.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (track.times[mid]! < t) lo = mid + 1;
+      else hi = mid;
+    }
+    return lo;
+  };
+  for (const line of lines) {
+    const note = line.at(-1);
+    if (!note) continue;
+    const start = toSec(grid, note.start);
+    const end = toSec(grid, note.start + note.length);
+    const [from, to] = [firstFrame(start), firstFrame(end)];
+    if (to - from < 3) continue;
+    let peak = -Infinity;
+    for (let i = from; i < to; i++) peak = Math.max(peak, track.rms[i]!);
+    let last = to - 1;
+    while (last > from && track.rms[last]! <= peak - FADE_DB) last--;
+    const fade = track.times[last]! + FADE_MARGIN;
+    if (end - fade <= FADE_SLACK) continue;
+    note.length = Math.max(1, Math.ceil((fade - grid.gap) / unit(grid)) - note.start);
   }
 }
