@@ -193,8 +193,11 @@ resources/icons/          # App icon: icon.svg → icon.png (macOS, with Apple's
   device names and `:` refused. Nothing is written through a symlink (files first, links last, compared case- and
   accent-insensitively), a link may only climb with leading `..`, and each link's folder must really be where it was
   checked (`realpath`: macOS and Windows treat "A" and "a" as one path)
-- `Downloads` (`downloads.ts`) only talks HTTPS to the allowed hosts, checking every redirect hop; files stream
-  through `pipeline`, so a disk error ends the download instead of leaving it waiting. `file` takes per-download
+- `Downloads` (`downloads.ts`) only talks HTTPS to the allowed hosts, checking every redirect hop; each chunk of a
+  file is written before it counts, so a disk error ends the download instead of leaving it waiting. A broken
+  connection or a busy server (5xx, 429) gets three more tries (`RETRY_DELAYS_MS`: 1, 3 and 10 s), each carrying on
+  from the bytes on disk with a `Range` request (from the start again when the server ignores it); refusals and disk
+  errors fail at once. `file` takes per-download
   `limits`: its own hosts (tools, models, covers and thumbnails each keep to theirs) and a size cap (images 20 MB,
   models their pinned size)
 - Settings can remove a tool (`tools.remove`, under its install lock); it is installed again when next needed. A
