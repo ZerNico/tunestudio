@@ -10,6 +10,7 @@ import { GamesSection } from "~/components/settings/games-section";
 import { Row, Section } from "~/components/settings/section";
 import { TitleBar } from "~/components/title-bar";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { ProgressBar } from "~/components/ui/progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
@@ -77,6 +78,8 @@ export default function SettingsScreen() {
     save({ ...settings(), audio: { ...settings().audio, ...change } });
   const setVideo = (change: Partial<Settings["video"]>) =>
     save({ ...settings(), video: { ...settings().video, ...change } });
+  const setChart = (change: Partial<Settings["chart"]>) =>
+    save({ ...settings(), chart: { ...settings().chart, ...change } });
 
   const bitrateHint = () => {
     const { audio } = settings();
@@ -172,6 +175,45 @@ export default function SettingsScreen() {
                   options={options(VIDEO_FPS, (fps) => `${fps} fps`)}
                   onChange={(maxFps) => setVideo({ maxFps })}
                 />
+              </Group>
+            </Section>
+
+            <Section
+              id="charts"
+              title="Charts"
+              description="What new projects and the charts made for them start with."
+            >
+              <Group title="New projects">
+                <Row
+                  id="chart-golden-notes"
+                  label="Golden notes"
+                  description="Mark some notes golden in made charts. Off leaves every note normal, to pick golden notes yourself."
+                >
+                  <Switch
+                    aria-labelledby="chart-golden-notes"
+                    checked={settings().chart.goldenNotes}
+                    onCheckedChange={(goldenNotes: boolean) => setChart({ goldenNotes })}
+                    data-testid="chart-golden-notes"
+                  />
+                </Row>
+                <Row
+                  id="chart-creator"
+                  label="Creator"
+                  description="The name new projects give as the chart's creator."
+                >
+                  <Input
+                    aria-labelledby="chart-creator"
+                    class="w-48"
+                    size="lg"
+                    placeholder="Your name"
+                    value={settings().chart.creator}
+                    onChange={(event) => {
+                      const creator = event.currentTarget.value.trim();
+                      if (creator !== settings().chart.creator) setChart({ creator });
+                    }}
+                    data-testid="chart-creator"
+                  />
+                </Row>
               </Group>
             </Section>
 
