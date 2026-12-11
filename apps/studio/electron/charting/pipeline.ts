@@ -10,7 +10,7 @@ import { beatTimes } from "./beats";
 import { assign } from "./boundary";
 import { codaOnHold, keepNotesApart } from "./charter-style";
 import { markGolden } from "./golden";
-import { fitGrid, makeGrid, roundTempo, toSec, type Grid } from "./grid";
+import { fitGrid, makeGrid, roundTempo, startAtFirstNote, toSec, type Grid } from "./grid";
 import {
   gameRequest,
   notesFromGame,
@@ -272,7 +272,9 @@ export async function makeChart(
   // Golden notes for whole songs only, on the lines the player sees.
   if (!input.passage && input.goldenNotes !== false)
     await markGolden(finished.lines, grid, track, tuning, engines.predictGolden);
-  return { grid, lines: finished.lines, breaks: finished.breaks, fit, track };
+  // A passage keeps the editor's grid; a whole song starts at its first note.
+  const chartGrid = input.passage ? grid : startAtFirstNote(finished.lines, finished.breaks, grid);
+  return { grid: chartGrid, lines: finished.lines, breaks: finished.breaks, fit, track };
 }
 
 /** Each aligned line's syllable spans, with their starts moved to the syllable-start head's peaks. */

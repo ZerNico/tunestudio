@@ -63,15 +63,25 @@ export function fitGrid(beats: Float64Array, downbeats: Float64Array, lo = 80, h
 const ROUNDING_DRIFT = 0.01;
 
 /**
- * The fitted tempo as a whole number when that moves no beat between `start` and `end` seconds by more than 10 ms:
- * songs are mostly made at a whole BPM, and a fit of 149.998 would be #BPM 599.99.
+ * Steps per tempo unit tried in turn after a whole tempo: a whole #BPM, then one with one and with two decimals (#BPM
+ * is 4× the tempo, `makeGrid`). Whole numbers, so dividing by them gives the nearest double (149.95, not
+ * 149.95000000000002).
+ */
+const TEMPO_STEPS = [1, 4, 40, 400];
+
+/**
+ * The fitted tempo rounded as far as moves no beat between `start` and `end` seconds by more than 10 ms: a whole
+ * number if it can be (songs are mostly made at a whole BPM, and a fit of 149.998 would be #BPM 599.99), else the
+ * fewest #BPM decimals (536.848 becomes 536.85, which reads like a tempo someone chose).
  */
 export function roundTempo(bpm: number, t0: number, start: number, end: number): number {
-  const whole = Math.round(bpm);
   const span = Math.max(Math.abs(start - t0), Math.abs(end - t0));
-  // A beat `span` seconds from t0 is span / beat beats away; the rounded beat moves each of them by the difference.
-  const drift = span * Math.abs(1 - bpm / whole);
-  return whole > 0 && drift <= ROUNDING_DRIFT ? whole : bpm;
+  for (const step of TEMPO_STEPS) {
+    const rounded = Math.round(bpm * step) / step;
+    // A beat `span` seconds from t0 is span / beat beats away; the rounded beat moves each of them by the difference.
+    if (rounded > 0 && span * Math.abs(1 - bpm / rounded) <= ROUNDING_DRIFT) return rounded;
+  }
+  return bpm;
 }
 
 /** An UltraStar grid: `bpm` is the #BPM (4 grid units per quarter of it), `gap` the time of grid beat 0. */
@@ -102,4 +112,19 @@ export function makeGrid(bpm: number, t0: number, firstNote: number, unitsPerBea
   const beat = 60 / bpm;
   const gap = t0 + Math.floor((firstNote - t0) / beat) * beat;
   return { bpm: (bpm * unitsPerBeat) / 4, gap };
+}
+
+/**
+ * The grid moved so the first note is on beat 0, as charters write it (#GAP is when singing starts): the notes and
+ * line breaks (beats, changed in place) go back by as many beats as the gap moves on, so every note keeps its time
+ * and its place on the music's grid.
+ */
+export function startAtFirstNote(lines: { start: number }[][], breaks: number[], grid: Grid): Grid {
+  const notes = lines.flat();
+  if (!notes.length) return grid;
+  const first = Math.min(...notes.map((note) => note.start));
+  if (first === 0) return grid;
+  for (const note of notes) note.start -= first;
+  breaks.forEach((beat, i) => (breaks[i] = beat - first));
+  return { ...grid, gap: grid.gap + first * unit(grid) };
 }
