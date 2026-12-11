@@ -24,13 +24,16 @@ export function keepNotesApart(lines: Note[][]): void {
 /** A syllable as its leading space, its letters and what follows them (punctuation, the space). */
 const SYLLABLE = /^(\s*)(.*?)([^\p{L}]*)$/su;
 
+/** Apostrophes at a syllable's end belong to the word ("goin’"), not to the line's punctuation. */
+const APOSTROPHES = /^['’]*/u;
+
 /**
- * Moves a held syllable's closing consonants onto its last held note (in place): "Hand," on two notes becomes "Ha" and
- * "~nd,", nearer to what is sung (the vowel is held, the consonants come at the end). Only in `language`s whose
- * spelling says where the vowel ends.
+ * Moves the end of a held syllable onto its last held note (in place), where charters put it: its punctuation in
+ * every language ("you," on two notes becomes "you" and "~,"), and in `language`s whose spelling says where the vowel
+ * ends its closing consonants too ("Hand," becomes "Ha" and "~nd,": the vowel is held, the consonants come at the end).
  */
 export function codaOnHold(lines: Note[][], language: string): void {
-  if (!VOWEL_SPLIT.has(language)) return;
+  const splitVowel = VOWEL_SPLIT.has(language);
   for (const line of lines) {
     for (let i = 0; i < line.length; i++) {
       const first = line[i]!;
@@ -40,16 +43,22 @@ export function codaOnHold(lines: Note[][], language: string): void {
       if (last === i) continue;
       const [, lead, letters, after] = SYLLABLE.exec(first.text)!;
       const chars = [...letters!];
-      const end = nuclei(
-        chars.map((char) => char.toLowerCase()),
-        language,
-      ).at(-1)?.[1];
-      // Nothing after the vowel to move, or no vowel to hold.
-      if (end === undefined || end === chars.length) continue;
+      const end = splitVowel
+        ? nuclei(
+            chars.map((char) => char.toLowerCase()),
+            language,
+          ).at(-1)?.[1]
+        : undefined;
+      // Without a vowel to split, only the punctuation moves (apostrophes stay with the word).
+      const kept = end === undefined ? (APOSTROPHES.exec(after!)?.[0] ?? "") : "";
+      const moved = (end === undefined ? after!.slice(kept.length) : after!).trimEnd();
+      const coda = end === undefined ? "" : chars.slice(end).join("");
+      // Nothing to move.
+      if (!coda && !moved) continue;
       const hold = line[last]!;
       const space = /\s$/.test(after!) || /\s$/.test(hold.text) ? " " : "";
-      first.text = `${lead}${chars.slice(0, end).join("")}`;
-      hold.text = `~${chars.slice(end).join("")}${after!.trimEnd()}${space}`;
+      first.text = `${lead}${end === undefined ? letters : chars.slice(0, end).join("")}${kept}`;
+      hold.text = `~${coda}${moved}${space}`;
       i = last;
     }
   }

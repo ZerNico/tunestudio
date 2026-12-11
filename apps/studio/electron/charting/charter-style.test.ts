@@ -59,9 +59,30 @@ describe("codaOnHold", () => {
     ]);
   });
 
-  it("leaves English as it is: its spelling doesn't say where the vowel ends", () => {
+  it("leaves English letters as they are: its spelling doesn't say where the vowel ends", () => {
     const lines = [[n(0, 4, "smile"), n(5, 4, "~ ")]];
     codaOnHold(lines, "english");
     expect(texts(lines)).toEqual([["smile", "~ "]]);
+  });
+
+  it("moves a held syllable's punctuation onto its last held note in every language", () => {
+    const lines = [
+      [n(0, 4, "you,"), n(5, 4, "~ "), n(10, 4, "I ")],
+      [n(20, 4, "go!"), n(25, 4, "~"), n(30, 4, "~")],
+      [n(40, 4, "Hei,"), n(45, 4, "~ ")],
+    ];
+    codaOnHold(lines.slice(0, 2), "english");
+    codaOnHold(lines.slice(2), "german");
+    expect(texts(lines)).toEqual([
+      ["you", "~, ", "I "],
+      ["go", "~", "~!"],
+      ["Hei", "~, "],
+    ]);
+  });
+
+  it("keeps a word's closing apostrophe on its syllable", () => {
+    const lines = [[n(0, 4, "goin’,"), n(5, 4, "~ ")]];
+    codaOnHold(lines, "english");
+    expect(texts(lines)).toEqual([["goin’", "~, "]]);
   });
 });
