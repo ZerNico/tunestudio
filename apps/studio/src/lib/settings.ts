@@ -40,6 +40,8 @@ export const VideoSettings = Schema.Struct({
 export const NewProjectSettings = Schema.Struct({
   /** The language the last new project was sung in (ISO 639-1), offered first when YouTube doesn't say. */
   language: Schema.NullOr(Schema.String),
+  /** Whether the last new project kept its made chart's golden notes, offered again on the Chart stage. */
+  goldenNotes: Schema.Boolean,
 });
 
 /**
@@ -64,10 +66,8 @@ export const GameSettings = Schema.Struct({
  */
 export const EXPORT_FORMATS = ["1.2.0", "1.0.0", "unversioned"] as const;
 
-/** What a made chart gets, and how songs are exported. */
+/** What new projects start with, and how songs are exported. */
 export const ChartSettings = Schema.Struct({
-  /** Golden notes picked for made charts; off leaves every note normal. */
-  goldenNotes: Schema.Boolean,
   /** The `#CREATOR` new projects start with ("" for none). */
   creator: Schema.String,
   /** The format "Export for games" and Try in game write (USDB's export follows USDB). */
@@ -96,8 +96,8 @@ export function encodesAudio(audio: Settings["audio"]): boolean {
 export const DEFAULT_SETTINGS: Settings = {
   audio: { format: "m4a", bitrate: 256, normalization: "off" },
   video: { download: true, format: "mp4", maxResolution: 1080, maxFps: 60 },
-  chart: { goldenNotes: true, creator: "", exportFormat: "1.2.0" },
-  newProject: { language: null },
+  chart: { creator: "", exportFormat: "1.2.0" },
+  newProject: { language: null, goldenNotes: true },
   games: { last: null, paths: { "tune-perfect": null, usdx: null, vocaluxe: null, performous: null } },
 };
 
@@ -139,11 +139,13 @@ export function settingsFrom(stored: unknown): Settings {
       maxFps: pick("video", "maxFps", video.maxFps),
     },
     chart: {
-      goldenNotes: pick("chart", "goldenNotes", ChartSettings.fields.goldenNotes),
       creator: pick("chart", "creator", ChartSettings.fields.creator),
       exportFormat: pick("chart", "exportFormat", ChartSettings.fields.exportFormat),
     },
-    newProject: { language: pick("newProject", "language", NewProjectSettings.fields.language) },
+    newProject: {
+      language: pick("newProject", "language", NewProjectSettings.fields.language),
+      goldenNotes: pick("newProject", "goldenNotes", NewProjectSettings.fields.goldenNotes),
+    },
     games: {
       last: pick("games", "last", GameSettings.fields.last),
       paths: {

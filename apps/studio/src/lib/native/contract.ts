@@ -206,6 +206,8 @@ export const DraftProjectInput = Schema.Struct({
    * to make later.
    */
   chart: Schema.Literals(["made", "empty"]),
+  /** Keep the made chart's golden notes (the default); false makes them normal notes. Remembered for next time. */
+  goldenNotes: Schema.optional(Schema.Boolean),
   /** The `.tunestudio` file to write, from `dialogs.chooseProjectLocation`. */
   target: Schema.String,
 });

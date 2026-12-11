@@ -33,9 +33,7 @@ test("settings are saved right away and kept", async () => {
   await page.getByTestId("video-download").click();
   await expect(page.getByTestId("video-format")).toBeDisabled();
 
-  // Made charts get golden notes unless turned off; new projects get the creator set here.
-  await expect(page.getByTestId("chart-golden-notes")).toBeChecked();
-  await page.getByTestId("chart-golden-notes").click();
+  // New projects get the creator set here.
   await page.getByTestId("chart-creator").fill("  Lily ");
   await page.getByTestId("chart-creator").press("Tab");
 
@@ -43,7 +41,6 @@ test("settings are saved right away and kept", async () => {
   await expect(page.getByTestId("audio-format")).toHaveText("Opus");
   await expect(page.getByTestId("video-download")).not.toBeChecked();
   await expect(page.getByTestId("video-format")).toBeDisabled();
-  await expect(page.getByTestId("chart-golden-notes")).not.toBeChecked();
   await expect(page.getByTestId("chart-creator")).toHaveValue("Lily");
 
   // Home and Recent lead back to the start screen.

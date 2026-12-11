@@ -9,6 +9,7 @@ import { songFileName } from "../../src/lib/file-names";
 import { languageName } from "../../src/lib/languages";
 import type { DraftProjectInput } from "../../src/lib/native/contract";
 import type { Progress, MadeChart } from "../../src/lib/native/types";
+import type { Settings } from "../../src/lib/settings";
 import { SAVING_THE_PROJECT } from "../../src/lib/steps";
 import { watchUrl } from "../../src/lib/youtube";
 import { chartFromFiles, chartLanguage } from "../charting/generate";
@@ -26,6 +27,7 @@ import { Projects } from "../project/projects";
 import { type Draft, type DraftSource, Drafts } from "../services/drafts";
 import { AppSettings } from "../services/settings";
 import { Tools } from "../tools/tools";
+import type { ProjectChart } from "../ultrastar/chart-mapping";
 import { coverTagUrl } from "../youtube/covers";
 
 /** A chart has to name a tempo; this one gives 50 ms beats until the chart is made. */
@@ -98,14 +100,12 @@ export function makeDraftChart(
         message: "The voice wasn't separated from the song, so there is nothing to chart.",
       });
     }
-    const settings = yield* AppSettings.use((stored) => stored.get);
     const { chart, pitch } = yield* chartFromFiles(
       {
         vocalsFile: draft.media.vocals,
         audioFile: draft.media.audio,
         lines: input.lines,
         ownLines: input.source === "user",
-        goldenNotes: settings.chart.goldenNotes,
         language,
       },
       PLACEHOLDER_DETAILS,
@@ -125,7 +125,7 @@ export function makeDraftChart(
 /**
  * Writes a draft into a new project at `input.target`: the song details, the chart made for it (or an empty one), the
  * lyrics, and the audio, video and cover. The draft is removed once the project is saved; if saving fails, it stays
- * so the user can try again. The song's language is remembered for the next new project.
+ * so the user can try again. The song's language and the golden notes choice are remembered for the next new project.
  */
 export function createDraftProject(
   input: DraftProjectInput,
@@ -229,7 +229,7 @@ export function createDraftProject(
         youtubeAudioId: null,
       };
       const chart = made
-        ? { ...made, song: { ...made.song, ...details } }
+        ? { ...(input.goldenNotes === false ? withoutGolden(made) : made), song: { ...made.song, ...details } }
         : {
             song: {
               ...details,
@@ -274,13 +274,35 @@ export function createDraftProject(
         }),
       );
       yield* drafts.discard(draft.id);
-      if (input.language) yield* rememberLanguage(input.language);
+      yield* rememberChoices({
+        ...(input.language ? { language: input.language } : {}),
+        // Only a made chart says whether golden notes were wanted.
+        ...(made && input.goldenNotes !== undefined ? { goldenNotes: input.goldenNotes } : {}),
+      });
       return session;
     }),
   );
 }
 
-/** Offers `language` first for the next new project; not being able to save that doesn't matter. */
-function rememberLanguage(language: string) {
-  return AppSettings.use((stored) => stored.remember({ language })).pipe(Effect.ignore);
+/** The made chart with its golden notes made normal ones (golden rap becomes rap). */
+function withoutGolden(chart: ProjectChart): ProjectChart {
+  const plain = { golden: "normal", "golden-rap": "rap" } as const;
+  return {
+    ...chart,
+    singers: chart.singers.map((singer) => ({
+      ...singer,
+      lines: singer.lines.map((line) => ({
+        ...line,
+        notes: line.notes.map((note) =>
+          note.type === "golden" || note.type === "golden-rap" ? { ...note, type: plain[note.type] } : note,
+        ),
+      })),
+    })),
+  };
+}
+
+/** Offers this project's language and golden notes choice first for the next one; not being able to save that doesn't matter. */
+function rememberChoices(change: Partial<Settings["newProject"]>) {
+  if (Object.keys(change).length === 0) return Effect.void;
+  return AppSettings.use((stored) => stored.remember(change)).pipe(Effect.ignore);
 }
