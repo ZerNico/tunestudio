@@ -21,6 +21,7 @@ import {
   versionBeforeEdit,
 } from "../../project/versions";
 import { waveform } from "../../project/waveform";
+import { AppSettings } from "../../services/settings";
 import { exportSong, exportUsdb } from "../../ultrastar/song-export";
 import {
   allowedPath,
@@ -140,7 +141,10 @@ export const projectHandlers = {
   "project.exportSong": (input) =>
     Effect.gen(function* () {
       const folder = yield* allowedPath(input.folder);
-      const result = yield* withProject(input.id, (session) => exportSong(session, folder, input.replace));
+      const { exportFormat } = (yield* AppSettings.use((settings) => settings.get)).chart;
+      const result = yield* withProject(input.id, (session) =>
+        exportSong(session, folder, input.replace, exportFormat),
+      );
       yield* grant(result.folder);
       return result;
     }),

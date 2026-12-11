@@ -28,6 +28,8 @@ import {
   AUDIO_NORMALIZATION_LABELS,
   AUDIO_NORMALIZATIONS,
   encodesAudio,
+  EXPORT_FORMAT_LABELS,
+  EXPORT_FORMATS,
   type Settings,
   VIDEO_FORMAT_LABELS,
   VIDEO_FORMATS,
@@ -214,6 +216,16 @@ export default function SettingsScreen() {
                     data-testid="chart-creator"
                   />
                 </Row>
+              </Group>
+              <Group title="Export">
+                <ChoiceRow
+                  id="chart-export-format"
+                  label="File format"
+                  description="The UltraStar version Export for games and Try in game write. Older editors and games read the unversioned format; Export for USDB always writes what USDB takes."
+                  value={settings().chart.exportFormat}
+                  options={options(EXPORT_FORMATS, (format) => EXPORT_FORMAT_LABELS[format])}
+                  onChange={(exportFormat) => setChart({ exportFormat })}
+                />
               </Group>
             </Section>
 

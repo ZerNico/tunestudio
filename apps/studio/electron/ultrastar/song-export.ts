@@ -5,6 +5,7 @@ import { Effect, FileSystem, Option, Path, Schema } from "effect";
 
 import { extensionOf, songFileName } from "../../src/lib/file-names";
 import type { ExportResult, MediaRole } from "../../src/lib/native/types";
+import type { ExportFormat } from "../../src/lib/settings";
 import { ChartUnreadable, type FileError, mapFileError, type ProjectDamaged, quoted } from "../errors";
 import { readChart } from "../project/chart";
 import { listMedia, type MediaRow, writeMediaToFile } from "../project/media";
@@ -40,8 +41,8 @@ export function exportFileNames(base: string, media: Pick<MediaRow, "id" | "role
   return names;
 }
 
-/** What an export writes: the chart's text and file names, and the media under their names. */
-function prepareExport(session: ProjectSession) {
+/** What an export writes: the chart's text (in `format`) and file names, and the media under their names. */
+function prepareExport(session: ProjectSession, format: ExportFormat) {
   return Effect.gen(function* () {
     const chart = yield* readChart(session.db);
     const base = songFileName(chart.song.artist, chart.song.title);
@@ -55,7 +56,7 @@ function prepareExport(session: ProjectSession) {
     }
 
     const { text, warnings } = yield* Effect.try({
-      try: () => serializeUltraStarWithDiagnostics(projectToChart(chart, headers)),
+      try: () => serializeUltraStarWithDiagnostics(projectToChart(chart, headers, format)),
       catch: (error) =>
         new ChartUnreadable({
           message: `The chart can't be exported: ${
@@ -74,7 +75,7 @@ function prepareExport(session: ProjectSession) {
 }
 
 /**
- * Writes the project as `<Artist> - <Title>/` in `folder`: the chart as UTF-8 (version 1.2.0)
+ * Writes the project as `<Artist> - <Title>/` in `folder`: the chart as UTF-8 (in `format`, 1.2.0 unless set)
  * and the media byte for byte. An existing folder is only replaced when `replace` is set;
  * everything is written to a hidden sibling first and moved into place at the end, so a failed
  * export leaves the old folder as it was.
@@ -83,11 +84,12 @@ export function exportSong(
   session: ProjectSession,
   folder: string,
   replace: boolean,
+  format: ExportFormat = "1.2.0",
 ): Effect.Effect<ExportResult, ChartUnreadable | ProjectDamaged | FileError, FileSystem.FileSystem | Path.Path> {
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const paths = yield* Path.Path;
-    const { base, text, textFile, files, warnings } = yield* prepareExport(session);
+    const { base, text, textFile, files, warnings } = yield* prepareExport(session, format);
     const target = paths.join(folder, base);
     const what = quoted(base);
 
@@ -143,6 +145,7 @@ const SYNCED_FILE = ".exported.json";
 export function syncSong(
   session: ProjectSession,
   root: string,
+  format: ExportFormat = "1.2.0",
 ): Effect.Effect<
   { folder: string; warnings: string[] },
   ChartUnreadable | ProjectDamaged | FileError,
@@ -151,7 +154,7 @@ export function syncSong(
   return Effect.gen(function* () {
     const fs = yield* FileSystem.FileSystem;
     const paths = yield* Path.Path;
-    const { base, text, textFile, files, warnings } = yield* prepareExport(session);
+    const { base, text, textFile, files, warnings } = yield* prepareExport(session, format);
     const target = paths.join(root, base);
     const what = quoted(base);
     const record = paths.join(root, SYNCED_FILE);

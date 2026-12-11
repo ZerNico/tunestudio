@@ -323,7 +323,7 @@ resources/icons/          # App icon: icon.svg → icon.png (macOS, with Apple's
 ### Settings (`src/lib/settings.ts`, `electron/services/settings.ts`, `/settings`)
 
 - One schema shared by renderer and main; `settingsFrom` keeps every still-valid stored value and defaults the rest, so adding or dropping an option never resets the others. Stored as `<data>/settings.json` (`{ version: 1, settings }`).
-- Charts (`chart`): golden notes in made charts (on at first; off leaves every note normal) and the creator new projects get (`#CREATOR`, saved when the field is left).
+- Charts (`chart`): golden notes in made charts (on at first; off leaves every note normal), the creator new projects get (`#CREATOR`, saved when the field is left) and the UltraStar format Export for games and Try in game write (`exportFormat`: 1.2.0 at first, 1.0.0, or unversioned: no `#VERSION`, the audio as `#MP3` only; Export for USDB writes USDB's own way whatever it says).
 - `newProject` isn't on the settings screen: it remembers the last new project's language, written only by main (`remember`, from `drafts.create`); `settings.set` keeps the stored one, since the screen's copy may be old.
 - The settings screen saves each change right away (`settings.set` with the whole object); there is no Save button. Reached from the rail's bottom item; Home and Recent go back to `/` (Recent via `#recent`).
 - YouTube download options follow USDB Syncer (defaults: M4A 256 kbps, no normalization; MP4 best codec, 1080p, 60 fps). No FLAC: YouTube audio is lossy. M4A and Opus are saved as served; the bitrate applies only when audio is converted or normalized. They shape new downloads only; media already in a project is never converted.
