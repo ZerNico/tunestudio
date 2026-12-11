@@ -84,8 +84,6 @@ export interface ChartSource {
   lines: readonly { start: number | null; text: string }[];
   /** The user wrote the lyrics: their lines and bracketed words are charted as written. */
   ownLines?: boolean;
-  /** False: no golden notes. */
-  goldenNotes?: boolean;
   language: ChartLanguage;
 }
 
@@ -130,7 +128,6 @@ export function chartFromFiles(
             mix22k,
             lines,
             ownLines: source.ownLines,
-            goldenNotes: source.goldenNotes,
             language: source.language,
           },
           chartEngines(addon, models, signal),

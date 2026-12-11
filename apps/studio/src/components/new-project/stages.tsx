@@ -95,6 +95,8 @@ export function chartStage(project: NewProject): Stage {
           disabled={making() !== undefined}
           onLanguage={project.setLanguage}
           onMakeChart={project.setMakeChart}
+          goldenNotes={project.goldenNotes()}
+          onGoldenNotes={project.setGoldenNotes}
         />
         <Show when={error()}>
           {(message) => (
@@ -189,6 +191,7 @@ export function finishStage(
                 lyrics: project.projectLyrics(),
                 language: project.songLanguage(),
                 chart: project.wantsChart() && project.currentChart() ? "made" : "empty",
+                goldenNotes: project.goldenNotes(),
                 target,
               },
               { signal },

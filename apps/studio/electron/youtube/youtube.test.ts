@@ -607,8 +607,9 @@ describe("makeDraftChart", () => {
 
 describe("createDraftProject with a made chart", () => {
   const lyrics = { source: "user" as const, lines: [{ start: null, text: "We're out walking by the sea" }] };
-  const create = (draftId: string, target: string, language = "en") =>
+  const create = (draftId: string, target: string, language = "en", goldenNotes?: boolean) =>
     createDraftProject({
+      ...(goldenNotes === undefined ? {} : { goldenNotes }),
       draftId,
       artist: "Rick Astley",
       title: "Never Gonna Give You Up",
@@ -643,6 +644,31 @@ describe("createDraftProject with a made chart", () => {
       });
       // Offered first for the next new project.
       expect((yield* AppSettings.use((stored) => stored.get)).newProject.language).toBe("en");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("keeps the made chart's golden notes unless told not to, and remembers the choice", () => {
+    const { layer, dir } = setup();
+    return Effect.gen(function* () {
+      const golden = () => {
+        const chart = tinyChart();
+        chart.singers[0]!.lines[0]!.notes[1]!.type = "golden" as never;
+        return chart;
+      };
+      const madeFrom = chartInputsKey(lyrics.lines, "en");
+      const goldenIn = (keep: boolean, name: string) =>
+        Effect.gen(function* () {
+          const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
+          yield* Drafts.use((drafts) => drafts.setChart(draftId, { chart: golden(), madeFrom, pitch: PITCH }));
+          const session = yield* create(draftId, path.join(dir, name), "en", keep);
+          const overview = yield* projectOverview(session);
+          yield* Projects.use((projects) => projects.close(session.id));
+          return { notes: overview.notes, golden: overview.goldenNotes };
+        });
+      expect(yield* goldenIn(false, "plain.tunestudio")).toEqual({ notes: 2, golden: 0 });
+      expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(false);
+      expect(yield* goldenIn(true, "golden.tunestudio")).toEqual({ notes: 2, golden: 1 });
+      expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(true);
     }).pipe(Effect.provide(layer));
   });
 

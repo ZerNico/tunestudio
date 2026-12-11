@@ -63,6 +63,10 @@ export function createNewProject() {
   const [ownLyrics, setOwnLyrics] = createSignal("");
   const [listening, setListening] = createSignal<Listening>({ status: "idle" });
   const [makeChart, setMakeChart] = createSignal(true);
+  /** Whether the made chart keeps its golden notes; undefined while the last project's choice stands. */
+  const [pickedGolden, setGoldenNotes] = createSignal<boolean | undefined>(undefined);
+  /** Keep golden notes: the user's choice, else the last new project's (on at first). */
+  const goldenNotes = () => pickedGolden() ?? settings()?.newProject.goldenNotes ?? true;
   /** The chart made for the draft, kept when going back. */
   const [madeChart, setMadeChart] = createSignal<MadeChart | null>(null);
   const [draft, setDraft] = createSignal<DownloadedDraft | null>(null);
@@ -258,6 +262,8 @@ export function createNewProject() {
     ownLyrics,
     listening,
     makeChart,
+    goldenNotes,
+    setGoldenNotes,
     draft,
     chosenLanguage,
     songLanguage,

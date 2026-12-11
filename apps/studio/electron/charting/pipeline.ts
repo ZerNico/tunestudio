@@ -76,8 +76,6 @@ export interface ChartInput {
    * lyrics' backing vocals are left out, but a user's brackets are often parts they want charted).
    */
   ownLines?: boolean;
-  /** Golden notes for a whole song (the default); false leaves every note normal. */
-  goldenNotes?: boolean;
   language: ChartLanguage;
   /** Editor passage: keep its grid and lyric lines, with acoustic context outside this local window. */
   passage?: { start: number; end: number; grid: Grid; songMidi: Float32Array };
@@ -271,8 +269,7 @@ export async function makeChart(
   endLinesAtFade(finished.lines, grid, track);
   codaOnHold(finished.lines, input.language.name);
   // Golden notes for whole songs only, on the lines the player sees.
-  if (!input.passage && input.goldenNotes !== false)
-    await markGolden(finished.lines, grid, track, tuning, engines.predictGolden);
+  if (!input.passage) await markGolden(finished.lines, grid, track, tuning, engines.predictGolden);
   // A passage keeps the editor's grid; a whole song starts at its first note.
   const chartGrid = input.passage ? grid : startAtFirstNote(finished.lines, finished.breaks, grid);
   return { grid: chartGrid, lines: finished.lines, breaks: finished.breaks, fit, track };

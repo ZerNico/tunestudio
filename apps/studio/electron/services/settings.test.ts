@@ -50,13 +50,15 @@ describe("AppSettings", () => {
     });
   });
 
-  it("keeps the chart settings and defaults one that isn't valid", async () => {
+  it("keeps the chart settings and the golden notes choice, and defaults a value that isn't valid", async () => {
     const { file, run } = setup();
     fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { chart: { goldenNotes: false, creator: 3 } } }));
+    const stored = { chart: { creator: 3, exportFormat: "unversioned" }, newProject: { goldenNotes: false } };
+    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: stored }));
     expect(await run(AppSettings.use((settings) => settings.get))).toEqual({
       ...DEFAULT_SETTINGS,
-      chart: { ...DEFAULT_SETTINGS.chart, goldenNotes: false },
+      chart: { ...DEFAULT_SETTINGS.chart, exportFormat: "unversioned" },
+      newProject: { ...DEFAULT_SETTINGS.newProject, goldenNotes: false },
     });
   });
 

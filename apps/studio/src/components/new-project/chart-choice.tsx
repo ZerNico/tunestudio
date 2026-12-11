@@ -1,5 +1,6 @@
 import { Show } from "solid-js";
 
+import { Checkbox } from "~/components/ui/checkbox";
 import { ToggleGroup, ToggleGroupItem } from "~/components/ui/toggle-group";
 import { CHECKED_CHART_LANGUAGES, languageName } from "~/lib/languages";
 import type { Progress, MadeChart } from "~/lib/native/types";
@@ -23,9 +24,10 @@ export function chartCaveat(language: string | null): string | null {
 }
 
 /**
- * The Chart stage of a new project: the song's language (the one chosen for the song, changeable here too) and whether
+ * The Chart stage of a new project: the song's language (the one chosen for the song, changeable here too), whether
  * the chart is made from the vocals and lyrics now (on Next) or left empty for later, with its progress while it is
- * made.
+ * made, and whether a made chart keeps its golden notes (applied when the project is created, so changing it doesn't
+ * make the chart again).
  */
 export function ChartChoice(props: {
   /** ISO 639-1 code, or null when unknown. */
@@ -40,8 +42,11 @@ export function ChartChoice(props: {
   /** How far making the chart is, while it is made (null before the first step). */
   making?: Progress | null;
   disabled?: boolean;
+  /** Keep the made chart's golden notes. */
+  goldenNotes: boolean;
   onLanguage: (language: string | null) => void;
   onMakeChart: (make: boolean) => void;
+  onGoldenNotes: (keep: boolean) => void;
 }) {
   const unavailable = () => chartUnavailable(props.language, props.hasLyrics);
   const making = () => props.makeChart && unavailable() === null;
@@ -80,6 +85,18 @@ export function ChartChoice(props: {
           Leave it empty
         </ToggleGroupItem>
       </ToggleGroup>
+      <Show when={making()}>
+        <div class="flex items-center gap-2 text-[11.5px] text-popover-foreground">
+          <Checkbox
+            aria-labelledby="chart-golden-notes-label"
+            checked={props.goldenNotes}
+            disabled={props.disabled}
+            onCheckedChange={(checked: boolean) => props.onGoldenNotes(checked)}
+            data-testid="chart-golden-notes"
+          />
+          <span id="chart-golden-notes-label">Golden notes</span>
+        </div>
+      </Show>
       <Show
         when={props.making !== undefined}
         fallback={

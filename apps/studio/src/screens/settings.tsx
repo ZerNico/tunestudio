@@ -180,24 +180,8 @@ export default function SettingsScreen() {
               </Group>
             </Section>
 
-            <Section
-              id="charts"
-              title="Charts"
-              description="What new projects and the charts made for them start with."
-            >
+            <Section id="charts" title="Charts" description="What new projects start with, and how songs are exported.">
               <Group title="New projects">
-                <Row
-                  id="chart-golden-notes"
-                  label="Golden notes"
-                  description="Mark some notes golden in made charts. Off leaves every note normal, to pick golden notes yourself."
-                >
-                  <Switch
-                    aria-labelledby="chart-golden-notes"
-                    checked={settings().chart.goldenNotes}
-                    onCheckedChange={(goldenNotes: boolean) => setChart({ goldenNotes })}
-                    data-testid="chart-golden-notes"
-                  />
-                </Row>
                 <Row
                   id="chart-creator"
                   label="Creator"

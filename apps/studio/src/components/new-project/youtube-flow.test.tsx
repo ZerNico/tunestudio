@@ -315,6 +315,7 @@ describe("lyrics stage and saving", () => {
         // Guessed from the lyrics, so the chart was made for them.
         language: "en",
         chart: "made",
+        goldenNotes: true,
         target: "/Music/Rick.tunestudio",
       },
       expect.anything(),
@@ -764,7 +765,10 @@ describe("covers", () => {
 describe("language", () => {
   it("takes the song's language from YouTube, and listens and charts in it", async () => {
     native.youtube.inspect.mockResolvedValue({ ...VIDEO, language: "de" });
-    native.settings.get.mockResolvedValue({ ...DEFAULT_SETTINGS, newProject: { language: "en" } });
+    native.settings.get.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      newProject: { ...DEFAULT_SETTINGS.newProject, language: "en" },
+    });
     const { user } = setup();
     await screen.findByTestId("youtube-video");
     await vi.waitFor(() =>
@@ -780,7 +784,10 @@ describe("language", () => {
   });
 
   it("offers the last project's language when YouTube doesn't say, until the user picks another", async () => {
-    native.settings.get.mockResolvedValue({ ...DEFAULT_SETTINGS, newProject: { language: "de" } });
+    native.settings.get.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      newProject: { ...DEFAULT_SETTINGS.newProject, language: "de" },
+    });
     native.youtube.findLyrics.mockResolvedValue(LYRICS);
     const { user, onOpened } = setup();
     const select = await screen.findByRole("combobox", { name: "Language of the song" });
@@ -876,6 +883,33 @@ describe("chart and finish stages", () => {
     await user.click(screen.getByTestId("flow-next"));
     await screen.findByTestId("finish-summary");
     expect(native.drafts.makeChart).toHaveBeenCalledOnce();
+  });
+
+  it("keeps golden notes as the last project did, and passes the choice on when creating", async () => {
+    native.settings.get.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      newProject: { ...DEFAULT_SETTINGS.newProject, goldenNotes: false },
+    });
+    native.youtube.findLyrics.mockResolvedValue(LYRICS);
+    const { user, onOpened } = setup();
+    await toLyrics(user);
+    await user.click(await screen.findByTestId("flow-next"));
+    const golden = await screen.findByRole("checkbox", { name: /Golden notes/ });
+    await vi.waitFor(() => expect(golden).not.toBeChecked());
+    await user.click(golden);
+    expect(golden).toBeChecked();
+    // Leaving the chart empty: there is nothing to keep golden notes in.
+    await user.click(screen.getByTestId("chart-later"));
+    expect(screen.queryByRole("checkbox", { name: /Golden notes/ })).not.toBeInTheDocument();
+    await user.click(screen.getByTestId("chart-make"));
+    await user.click(screen.getByTestId("flow-next"));
+    await screen.findByTestId("finish-summary");
+    await user.click(screen.getByTestId("flow-next"));
+    await vi.waitFor(() => expect(onOpened).toHaveBeenCalled());
+    expect(native.drafts.create).toHaveBeenCalledWith(
+      expect.objectContaining({ chart: "made", goldenNotes: true }),
+      expect.anything(),
+    );
   });
 
   it("makes the chart again after the lyrics changed", async () => {
