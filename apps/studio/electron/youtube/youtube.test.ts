@@ -215,9 +215,14 @@ function setup() {
 
 const ytDlpCalls = (calls: Call[]) => calls.filter((call) => call.tool === "yt-dlp").map((call) => call.args);
 
-const settings = (change: { audio?: Partial<Settings["audio"]>; video?: Partial<Settings["video"]> }): Settings => ({
+const settings = (change: {
+  audio?: Partial<Settings["audio"]>;
+  video?: Partial<Settings["video"]>;
+  chart?: Partial<Settings["chart"]>;
+}): Settings => ({
   audio: { ...DEFAULT_SETTINGS.audio, ...change.audio },
   video: { ...DEFAULT_SETTINGS.video, ...change.video },
+  chart: { ...DEFAULT_SETTINGS.chart, ...change.chart },
   newProject: DEFAULT_SETTINGS.newProject,
   games: DEFAULT_SETTINGS.games,
 });
@@ -514,7 +519,9 @@ describe("createDraftProject", () => {
     const downloads = () => fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith("tunestudio-youtube-"));
     const before = downloads();
     return Effect.gen(function* () {
-      yield* AppSettings.use((stored) => stored.set(settings({ video: { download: false } })));
+      yield* AppSettings.use((stored) =>
+        stored.set(settings({ video: { download: false }, chart: { creator: "Lily" } })),
+      );
       const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
       const session = yield* createDraftProject({
         draftId,
@@ -543,6 +550,8 @@ describe("createDraftProject", () => {
         year: 1987,
         genre: "Pop",
         language: ["English"],
+        // The creator set in the settings.
+        creator: "Lily",
       });
       expect(overview.notes).toBe(0);
       expect(overview.lyrics).toEqual({

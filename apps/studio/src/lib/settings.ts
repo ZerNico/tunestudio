@@ -58,9 +58,18 @@ export const GameSettings = Schema.Struct({
   }),
 });
 
+/** What a made chart gets. */
+export const ChartSettings = Schema.Struct({
+  /** Golden notes picked for made charts; off leaves every note normal. */
+  goldenNotes: Schema.Boolean,
+  /** The `#CREATOR` new projects start with ("" for none). */
+  creator: Schema.String,
+});
+
 export const Settings = Schema.Struct({
   audio: AudioSettings,
   video: VideoSettings,
+  chart: ChartSettings,
   newProject: NewProjectSettings,
   games: GameSettings,
 });
@@ -78,6 +87,7 @@ export function encodesAudio(audio: Settings["audio"]): boolean {
 export const DEFAULT_SETTINGS: Settings = {
   audio: { format: "m4a", bitrate: 256, normalization: "off" },
   video: { download: true, format: "mp4", maxResolution: 1080, maxFps: 60 },
+  chart: { goldenNotes: true, creator: "" },
   newProject: { language: null },
   games: { last: null, paths: { "tune-perfect": null, usdx: null, vocaluxe: null, performous: null } },
 };
@@ -118,6 +128,10 @@ export function settingsFrom(stored: unknown): Settings {
       format: pick("video", "format", video.format),
       maxResolution: pick("video", "maxResolution", video.maxResolution),
       maxFps: pick("video", "maxFps", video.maxFps),
+    },
+    chart: {
+      goldenNotes: pick("chart", "goldenNotes", ChartSettings.fields.goldenNotes),
+      creator: pick("chart", "creator", ChartSettings.fields.creator),
     },
     newProject: { language: pick("newProject", "language", NewProjectSettings.fields.language) },
     games: {

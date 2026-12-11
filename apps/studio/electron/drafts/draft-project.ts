@@ -98,12 +98,14 @@ export function makeDraftChart(
         message: "The voice wasn't separated from the song, so there is nothing to chart.",
       });
     }
+    const settings = yield* AppSettings.use((stored) => stored.get);
     const { chart, pitch } = yield* chartFromFiles(
       {
         vocalsFile: draft.media.vocals,
         audioFile: draft.media.audio,
         lines: input.lines,
         ownLines: input.source === "user",
+        goldenNotes: settings.chart.goldenNotes,
         language,
       },
       PLACEHOLDER_DETAILS,
@@ -221,7 +223,7 @@ export function createDraftProject(
         year: input.year,
         genre: input.genre?.trim() || null,
         edition: null,
-        creator: null,
+        creator: (yield* AppSettings.use((stored) => stored.get)).chart.creator.trim() || null,
         // The video the song came from, for USDB and usdb_syncer.
         youtubeId: draft.source.kind === "youtube" ? draft.source.videoId : null,
         youtubeAudioId: null,

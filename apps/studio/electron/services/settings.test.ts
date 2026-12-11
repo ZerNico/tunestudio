@@ -50,6 +50,16 @@ describe("AppSettings", () => {
     });
   });
 
+  it("keeps the chart settings and defaults one that isn't valid", async () => {
+    const { file, run } = setup();
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify({ version: 1, settings: { chart: { goldenNotes: false, creator: 3 } } }));
+    expect(await run(AppSettings.use((settings) => settings.get))).toEqual({
+      ...DEFAULT_SETTINGS,
+      chart: { goldenNotes: false, creator: "" },
+    });
+  });
+
   it("keeps the remembered language when the settings screen saves an older copy", async () => {
     const { run } = setup();
     const stored = await run(
