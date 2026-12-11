@@ -223,6 +223,8 @@ export function YoutubeFlow(props: {
   open: boolean;
   header: (stage: number) => JSX.Element;
   onOpened: (project: OpenedProject) => void;
+  /** The song was exported instead of made a project: the dialog closes. */
+  onClose: () => void;
   /** Whether the dialog may close now: not while the project is saved. */
   onLockedChange?: (locked: boolean) => void;
 }) {
@@ -259,6 +261,7 @@ export function YoutubeFlow(props: {
     finishStage(project, {
       sourcePicture: "The video's thumbnail",
       onOpened: (opened) => props.onOpened(opened),
+      onExported: () => props.onClose(),
     }),
   ]);
   const video = () => {

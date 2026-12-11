@@ -113,6 +113,7 @@ export function FlowDialog(props: {
                   videoId={flow.videoId}
                   open={props.flow !== null}
                   onOpened={props.onOpened}
+                  onClose={props.onClose}
                   onLockedChange={setLocked}
                   header={(step) => (
                     <FlowHeader
@@ -135,6 +136,7 @@ export function FlowDialog(props: {
                   file={flow.file}
                   open={props.flow !== null}
                   onOpened={props.onOpened}
+                  onClose={props.onClose}
                   onLockedChange={setLocked}
                   header={(step) => (
                     <FlowHeader

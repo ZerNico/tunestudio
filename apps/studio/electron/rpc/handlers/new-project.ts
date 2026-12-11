@@ -2,13 +2,21 @@
 import { Effect } from "effect";
 
 import { audioFileIntoDraft, inspectAudioFile } from "../../audio-file/audio-file";
-import { createDraftProject, listenToDraft, makeDraftChart } from "../../drafts/draft-project";
+import { createDraftProject, exportDraftSong, listenToDraft, makeDraftChart } from "../../drafts/draft-project";
 import { Drafts } from "../../services/drafts";
 import { findCovers } from "../../youtube/covers";
 import { findLyrics } from "../../youtube/lyrics";
 import { inspectVideo } from "../../youtube/youtube";
 import { downloadIntoDraft } from "../../youtube/youtube-draft";
-import { allowedPath, discardUndelivered, type GroupHandlers, notShown, openedIn, progressStream } from "./shared";
+import {
+  allowedPath,
+  discardUndelivered,
+  grant,
+  type GroupHandlers,
+  notShown,
+  openedIn,
+  progressStream,
+} from "./shared";
 
 export const youtubeHandlers = {
   "youtube.inspect": (input) => inspectVideo(input.videoId),
@@ -44,6 +52,20 @@ export const draftHandlers = {
             : input.cover;
         const session = yield* createDraftProject({ ...input, cover, target }, onProgress);
         return yield* openedIn(client, session);
+      }),
+    ),
+  "drafts.exportSong": (input) =>
+    progressStream((onProgress) =>
+      Effect.gen(function* () {
+        const folder = yield* allowedPath(input.folder);
+        const cover =
+          input.cover.kind === "file"
+            ? { kind: "file" as const, path: yield* allowedPath(input.cover.path) }
+            : input.cover;
+        const result = yield* exportDraftSong({ ...input, cover, folder }, onProgress);
+        // The success toast offers to show the folder.
+        if (result.status === "exported") yield* grant(result.folder);
+        return result;
       }),
     ),
   "drafts.discard": (input) => Drafts.use((drafts) => drafts.discard(input.draftId)),

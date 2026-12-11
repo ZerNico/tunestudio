@@ -9,7 +9,7 @@ import { Effect, Layer } from "effect";
 import { chartInputsKey } from "../../src/lib/chart-inputs";
 import type { Progress } from "../../src/lib/native/types";
 import { DEFAULT_SETTINGS, type Settings } from "../../src/lib/settings";
-import { createDraftProject, listenToDraft, makeDraftChart } from "../drafts/draft-project";
+import { createDraftProject, exportDraftSong, listenToDraft, makeDraftChart } from "../drafts/draft-project";
 import { projectOverview } from "../project/overview";
 import { sungPitch } from "../project/pitch";
 import { Projects, projectsLayer } from "../project/projects";
@@ -669,6 +669,54 @@ describe("createDraftProject with a made chart", () => {
       expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(false);
       expect(yield* goldenIn(true, "golden.tunestudio")).toEqual({ notes: 2, golden: 1 });
       expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(true);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("exports the draft as a song folder in the set format, without keeping a project", () => {
+    const { layer, dir } = setup();
+    return Effect.gen(function* () {
+      yield* AppSettings.use((stored) =>
+        stored.set(settings({ video: { download: false }, chart: { exportFormat: "unversioned" } })),
+      );
+      const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
+      const madeFrom = chartInputsKey(lyrics.lines, "en");
+      yield* Drafts.use((drafts) => drafts.setChart(draftId, { chart: tinyChart(), madeFrom, pitch: PITCH }));
+      const songs = path.join(dir, "songs");
+      fs.mkdirSync(songs);
+      const input = {
+        draftId,
+        artist: "Rick Astley",
+        title: "Never Gonna Give You Up",
+        year: 1987,
+        genre: null,
+        cover: { kind: "none" as const },
+        lyrics,
+        language: "en",
+        chart: "made" as const,
+        folder: songs,
+      };
+      const result = yield* exportDraftSong({ ...input, replace: false });
+      const folder = path.join(songs, "Rick Astley - Never Gonna Give You Up");
+      expect(result).toMatchObject({ status: "exported", folder });
+      const text = fs.readFileSync(path.join(folder, "Rick Astley - Never Gonna Give You Up.txt"), "utf8");
+      // Unversioned, as set: no #VERSION, the audio as #MP3.
+      expect(text).not.toContain("#VERSION");
+      expect(text).toContain("#MP3:Rick Astley - Never Gonna Give You Up.m4a");
+      expect(text).toContain(": ");
+      expect(fs.readdirSync(folder)).toContain("Rick Astley - Never Gonna Give You Up.m4a");
+      // No project is kept.
+      expect(fs.readdirSync(dir).filter((name) => name.endsWith(".tunestudio"))).toEqual([]);
+
+      // Exported again: the folder is there, so it says so and leaves the next draft alone.
+      const next = yield* downloadIntoDraft("dQw4w9WgXcQ");
+      yield* Drafts.use((drafts) => drafts.setChart(next.draftId, { chart: tinyChart(), madeFrom, pitch: PITCH }));
+      expect(yield* exportDraftSong({ ...input, draftId: next.draftId, replace: false })).toEqual({
+        status: "exists",
+        folder,
+      });
+      expect(yield* exportDraftSong({ ...input, draftId: next.draftId, replace: true })).toMatchObject({
+        status: "exported",
+      });
     }).pipe(Effect.provide(layer));
   });
 
