@@ -54,6 +54,7 @@ function setup() {
           file={FILE}
           open
           onOpened={() => {}}
+          onClose={() => {}}
           header={(step) => <h2 data-testid="step">{step}</h2>}
         />
       </DialogContent>
