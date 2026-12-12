@@ -10,6 +10,7 @@ import { GamesSection } from "~/components/settings/games-section";
 import { Row, Section } from "~/components/settings/section";
 import { TitleBar } from "~/components/title-bar";
 import { Button } from "~/components/ui/button";
+import { Input } from "~/components/ui/input";
 import { ProgressBar } from "~/components/ui/progress-bar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "~/components/ui/select";
 import { Switch } from "~/components/ui/switch";
@@ -27,6 +28,8 @@ import {
   AUDIO_NORMALIZATION_LABELS,
   AUDIO_NORMALIZATIONS,
   encodesAudio,
+  EXPORT_FORMAT_LABELS,
+  EXPORT_FORMATS,
   type Settings,
   VIDEO_FORMAT_LABELS,
   VIDEO_FORMATS,
@@ -77,6 +80,8 @@ export default function SettingsScreen() {
     save({ ...settings(), audio: { ...settings().audio, ...change } });
   const setVideo = (change: Partial<Settings["video"]>) =>
     save({ ...settings(), video: { ...settings().video, ...change } });
+  const setChart = (change: Partial<Settings["chart"]>) =>
+    save({ ...settings(), chart: { ...settings().chart, ...change } });
 
   const bitrateHint = () => {
     const { audio } = settings();
@@ -171,6 +176,39 @@ export default function SettingsScreen() {
                   value={settings().video.maxFps}
                   options={options(VIDEO_FPS, (fps) => `${fps} fps`)}
                   onChange={(maxFps) => setVideo({ maxFps })}
+                />
+              </Group>
+            </Section>
+
+            <Section id="charts" title="Charts" description="What new projects start with, and how songs are exported.">
+              <Group title="New projects">
+                <Row
+                  id="chart-creator"
+                  label="Creator"
+                  description="The name new projects give as the chart's creator."
+                >
+                  <Input
+                    aria-labelledby="chart-creator"
+                    class="w-48"
+                    size="lg"
+                    placeholder="Your name"
+                    value={settings().chart.creator}
+                    onChange={(event) => {
+                      const creator = event.currentTarget.value.trim();
+                      if (creator !== settings().chart.creator) setChart({ creator });
+                    }}
+                    data-testid="chart-creator"
+                  />
+                </Row>
+              </Group>
+              <Group title="Export">
+                <ChoiceRow
+                  id="chart-export-format"
+                  label="File format"
+                  description="The UltraStar version Export for games and Try in game write. Older editors and games read the unversioned format; Export for USDB always writes what USDB takes."
+                  value={settings().chart.exportFormat}
+                  options={options(EXPORT_FORMATS, (format) => EXPORT_FORMAT_LABELS[format])}
+                  onChange={(exportFormat) => setChart({ exportFormat })}
                 />
               </Group>
             </Section>

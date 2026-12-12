@@ -7,13 +7,14 @@ import { Effect, FileSystem, Path } from "effect";
 import { chartInputsKey } from "../../src/lib/chart-inputs";
 import { songFileName } from "../../src/lib/file-names";
 import { languageName } from "../../src/lib/languages";
-import type { DraftProjectInput } from "../../src/lib/native/contract";
-import type { Progress, MadeChart } from "../../src/lib/native/types";
+import type { DraftExportInput, DraftProjectInput } from "../../src/lib/native/contract";
+import type { ExportResult, Progress, MadeChart } from "../../src/lib/native/types";
+import type { Settings } from "../../src/lib/settings";
 import { SAVING_THE_PROJECT } from "../../src/lib/steps";
 import { watchUrl } from "../../src/lib/youtube";
 import { chartFromFiles, chartLanguage } from "../charting/generate";
 import type { ChartSongDetails } from "../charting/project-chart";
-import { ChartFailed, ChartOutdated, DraftGone, mapFileError, VideoDownloadFailed } from "../errors";
+import { ChartFailed, ChartOutdated, DraftGone, mapFileError, quoted, VideoDownloadFailed } from "../errors";
 import { listenToVocals } from "../listening/listening";
 import { downloadCover } from "../project/artwork";
 import { writeChart } from "../project/chart";
@@ -26,6 +27,8 @@ import { Projects } from "../project/projects";
 import { type Draft, type DraftSource, Drafts } from "../services/drafts";
 import { AppSettings } from "../services/settings";
 import { Tools } from "../tools/tools";
+import type { ProjectChart } from "../ultrastar/chart-mapping";
+import { exportSong } from "../ultrastar/song-export";
 import { coverTagUrl } from "../youtube/covers";
 
 /** A chart has to name a tempo; this one gives 50 ms beats until the chart is made. */
@@ -79,7 +82,12 @@ export function listenToDraft(
  * created. A chart made before is forgotten first, so a failed or cancelled one leaves none.
  */
 export function makeDraftChart(
-  input: { draftId: string; lines: readonly { start: number | null; text: string }[]; language: string },
+  input: {
+    draftId: string;
+    lines: readonly { start: number | null; text: string }[];
+    source?: "lrclib" | "whisper" | "user";
+    language: string;
+  },
   onProgress: (progress: Progress) => Effect.Effect<void> = () => Effect.void,
 ) {
   return Effect.gen(function* () {
@@ -94,7 +102,13 @@ export function makeDraftChart(
       });
     }
     const { chart, pitch } = yield* chartFromFiles(
-      { vocalsFile: draft.media.vocals, audioFile: draft.media.audio, lines: input.lines, language },
+      {
+        vocalsFile: draft.media.vocals,
+        audioFile: draft.media.audio,
+        lines: input.lines,
+        ownLines: input.source === "user",
+        language,
+      },
       PLACEHOLDER_DETAILS,
       onProgress,
     );
@@ -112,7 +126,7 @@ export function makeDraftChart(
 /**
  * Writes a draft into a new project at `input.target`: the song details, the chart made for it (or an empty one), the
  * lyrics, and the audio, video and cover. The draft is removed once the project is saved; if saving fails, it stays
- * so the user can try again. The song's language is remembered for the next new project.
+ * so the user can try again. The song's language and the golden notes choice are remembered for the next new project.
  */
 export function createDraftProject(
   input: DraftProjectInput,
@@ -210,13 +224,13 @@ export function createDraftProject(
         year: input.year,
         genre: input.genre?.trim() || null,
         edition: null,
-        creator: null,
+        creator: (yield* AppSettings.use((stored) => stored.get)).chart.creator.trim() || null,
         // The video the song came from, for USDB and usdb_syncer.
         youtubeId: draft.source.kind === "youtube" ? draft.source.videoId : null,
         youtubeAudioId: null,
       };
       const chart = made
-        ? { ...made, song: { ...made.song, ...details } }
+        ? { ...(input.goldenNotes === false ? withoutGolden(made) : made), song: { ...made.song, ...details } }
         : {
             song: {
               ...details,
@@ -261,13 +275,70 @@ export function createDraftProject(
         }),
       );
       yield* drafts.discard(draft.id);
-      if (input.language) yield* rememberLanguage(input.language);
+      yield* rememberChoices({
+        ...(input.language ? { language: input.language } : {}),
+        // Only a made chart says whether golden notes were wanted.
+        ...(made && input.goldenNotes !== undefined ? { goldenNotes: input.goldenNotes } : {}),
+      });
       return session;
     }),
   );
 }
 
-/** Offers `language` first for the next new project; not being able to save that doesn't matter. */
-function rememberLanguage(language: string) {
-  return AppSettings.use((stored) => stored.remember({ language })).pipe(Effect.ignore);
+/**
+ * The draft as a song folder for games in `input.folder`, without keeping a project: it becomes a project in a
+ * scratch folder (`createDraftProject`, so the chart, lyrics, media and cover are exactly what creating one gives), is
+ * exported in the set format and is removed again. A song folder already there is only replaced with `replace`; then
+ * nothing is done and the draft stays.
+ */
+export function exportDraftSong(
+  input: Omit<DraftExportInput, "folder"> & { folder: string },
+  onProgress: (progress: Progress) => Effect.Effect<void> = () => Effect.void,
+) {
+  return Effect.scoped(
+    Effect.gen(function* () {
+      const fs = yield* FileSystem.FileSystem;
+      const path = yield* Path.Path;
+      const name = songFileName(input.artist, input.title);
+      const existing = path.join(input.folder, name);
+      if (!input.replace && (yield* fs.exists(existing).pipe(mapFileError(quoted(name), "check")))) {
+        return { status: "exists", folder: existing } satisfies ExportResult;
+      }
+      const scratch = yield* fs
+        .makeTempDirectoryScoped({ prefix: "tunestudio-export-" })
+        .pipe(mapFileError("a temporary folder", "create"));
+      const { folder: _folder, replace: _replace, ...draftInput } = input;
+      const session = yield* createDraftProject(
+        { ...draftInput, target: path.join(scratch, `${name}.tunestudio`) },
+        onProgress,
+      );
+      const { exportFormat } = (yield* AppSettings.use((settings) => settings.get)).chart;
+      return yield* exportSong(session, input.folder, true, exportFormat).pipe(
+        Effect.ensuring(Projects.use((projects) => projects.close(session.id))),
+      );
+    }),
+  );
+}
+
+/** The made chart with its golden notes made normal ones (golden rap becomes rap). */
+function withoutGolden(chart: ProjectChart): ProjectChart {
+  const plain = { golden: "normal", "golden-rap": "rap" } as const;
+  return {
+    ...chart,
+    singers: chart.singers.map((singer) => ({
+      ...singer,
+      lines: singer.lines.map((line) => ({
+        ...line,
+        notes: line.notes.map((note) =>
+          note.type === "golden" || note.type === "golden-rap" ? { ...note, type: plain[note.type] } : note,
+        ),
+      })),
+    })),
+  };
+}
+
+/** Offers this project's language and golden notes choice first for the next one; not being able to save that doesn't matter. */
+function rememberChoices(change: Partial<Settings["newProject"]>) {
+  if (Object.keys(change).length === 0) return Effect.void;
+  return AppSettings.use((stored) => stored.remember(change)).pipe(Effect.ignore);
 }

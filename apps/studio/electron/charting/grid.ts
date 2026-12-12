@@ -63,15 +63,32 @@ export function fitGrid(beats: Float64Array, downbeats: Float64Array, lo = 80, h
 const ROUNDING_DRIFT = 0.01;
 
 /**
- * The fitted tempo as a whole number when that moves no beat between `start` and `end` seconds by more than 10 ms:
- * songs are mostly made at a whole BPM, and a fit of 149.998 would be #BPM 599.99.
+ * The longest grid step a chart may have, in seconds. #BPM is 2× the song's tempo when that keeps the step this short
+ * (songs from about 136 BPM), as most charters write it; else 4×. Measured on 134 songs, the 2× grid cost fast songs
+ * 0.011 of the combined score, but slower ones 0.018 to 0.026, too much for a chart to start from.
  */
-export function roundTempo(bpm: number, t0: number, start: number, end: number): number {
-  const whole = Math.round(bpm);
+const LONGEST_STEP = 0.055;
+
+/** #BPM as a multiple of the song's tempo: 2 for fast songs, 4 for the rest (`LONGEST_STEP`). */
+export function tempoMultiple(bpm: number): 2 | 4 {
+  return 60 / (bpm * 2 * 4) <= LONGEST_STEP ? 2 : 4;
+}
+
+/**
+ * The fitted tempo rounded as far as moves no beat between `start` and `end` seconds by more than 10 ms: a whole
+ * number if it can be (songs are mostly made at a whole BPM, and a fit of 149.998 would be #BPM 599.99), else the
+ * fewest #BPM decimals (#BPM is `multiple`× the tempo; 536.848 becomes 536.85, which reads like a tempo someone
+ * chose). The steps tried are whole numbers, so dividing by them gives the nearest double (149.95, not
+ * 149.95000000000002).
+ */
+export function roundTempo(bpm: number, t0: number, start: number, end: number, multiple = 4): number {
   const span = Math.max(Math.abs(start - t0), Math.abs(end - t0));
-  // A beat `span` seconds from t0 is span / beat beats away; the rounded beat moves each of them by the difference.
-  const drift = span * Math.abs(1 - bpm / whole);
-  return whole > 0 && drift <= ROUNDING_DRIFT ? whole : bpm;
+  for (const step of [1, multiple, multiple * 10, multiple * 100]) {
+    const rounded = Math.round(bpm * step) / step;
+    // A beat `span` seconds from t0 is span / beat beats away; the rounded beat moves each of them by the difference.
+    if (rounded > 0 && span * Math.abs(1 - bpm / rounded) <= ROUNDING_DRIFT) return rounded;
+  }
+  return bpm;
 }
 
 /** An UltraStar grid: `bpm` is the #BPM (4 grid units per quarter of it), `gap` the time of grid beat 0. */
@@ -95,11 +112,27 @@ export function toSec(grid: Grid, beat: number): number {
 }
 
 /**
- * The UltraStar grid for a fitted tempo, with beat 0 on the real beat just before the first note. 16 UltraStar beats
- * per real beat (#BPM = 4× the real tempo), what most USDB charts use.
+ * The UltraStar grid for a fitted tempo, with beat 0 on the real beat just before the first note. `unitsPerBeat`
+ * UltraStar beats per real beat: 16 (#BPM = 4× the real tempo) as the PoC makes it, 8 (2×) for fast songs
+ * (`tempoMultiple`).
  */
 export function makeGrid(bpm: number, t0: number, firstNote: number, unitsPerBeat = 16): Grid {
   const beat = 60 / bpm;
   const gap = t0 + Math.floor((firstNote - t0) / beat) * beat;
   return { bpm: (bpm * unitsPerBeat) / 4, gap };
+}
+
+/**
+ * The grid moved so the first note is on beat 0, as charters write it (#GAP is when singing starts): the notes and
+ * line breaks (beats, changed in place) go back by as many beats as the gap moves on, so every note keeps its time
+ * and its place on the music's grid.
+ */
+export function startAtFirstNote(lines: { start: number }[][], breaks: number[], grid: Grid): Grid {
+  const notes = lines.flat();
+  if (!notes.length) return grid;
+  const first = Math.min(...notes.map((note) => note.start));
+  if (first === 0) return grid;
+  for (const note of notes) note.start -= first;
+  breaks.forEach((beat, i) => (breaks[i] = beat - first));
+  return { ...grid, gap: grid.gap + first * unit(grid) };
 }

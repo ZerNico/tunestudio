@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { codaOnHold, keepNotesApart } from "./charter-style";
+import { codaOnHold, endLinesAtFade, keepNotesApart } from "./charter-style";
 import type { Note } from "./notes";
 
 const n = (start: number, length: number, text: string): Note => ({ type: "normal", start, length, pitch: 0, text });
@@ -59,9 +59,53 @@ describe("codaOnHold", () => {
     ]);
   });
 
-  it("leaves English as it is: its spelling doesn't say where the vowel ends", () => {
+  it("leaves English letters as they are: its spelling doesn't say where the vowel ends", () => {
     const lines = [[n(0, 4, "smile"), n(5, 4, "~ ")]];
     codaOnHold(lines, "english");
     expect(texts(lines)).toEqual([["smile", "~ "]]);
+  });
+
+  it("moves a held syllable's punctuation onto its last held note in every language", () => {
+    const lines = [
+      [n(0, 4, "you,"), n(5, 4, "~ "), n(10, 4, "I ")],
+      [n(20, 4, "go!"), n(25, 4, "~"), n(30, 4, "~")],
+      [n(40, 4, "Hei,"), n(45, 4, "~ ")],
+    ];
+    codaOnHold(lines.slice(0, 2), "english");
+    codaOnHold(lines.slice(2), "german");
+    expect(texts(lines)).toEqual([
+      ["you", "~, ", "I "],
+      ["go", "~", "~!"],
+      ["Hei", "~, "],
+    ]);
+  });
+
+  it("keeps a word's closing apostrophe on its syllable", () => {
+    const lines = [[n(0, 4, "goin’,"), n(5, 4, "~ ")]];
+    codaOnHold(lines, "english");
+    expect(texts(lines)).toEqual([["goin’", "~, "]]);
+  });
+});
+
+describe("endLinesAtFade", () => {
+  // 10 ms frames; one grid unit is 25 ms (#BPM 600), the grid starts at 0.
+  const grid = { bpm: 600, gap: 0 };
+  /** Loudness per 10 ms frame: `loud` dB until `fadeAt` seconds, then 30 dB quieter (a reverb tail). */
+  const track = (fadeAt: number, seconds = 10) => ({
+    times: Float64Array.from({ length: seconds * 100 }, (_, i) => i / 100),
+    rms: Float32Array.from({ length: seconds * 100 }, (_, i) => (i / 100 < fadeAt ? -20 : -50)),
+  });
+
+  it("ends a line's last note where its loudness fades, and leaves the other notes", () => {
+    // Line ends at 1 s + 3 s (4 s); the voice fades at 2 s.
+    const lines = [[n(0, 20, "a"), n(40, 120, "b ")]];
+    endLinesAtFade(lines, grid, track(2));
+    expect(lines[0]!.map((note) => note.length)).toEqual([20, 42]);
+  });
+
+  it("leaves a note that ends close to where the voice fades", () => {
+    const lines = [[n(40, 44, "b ")]];
+    endLinesAtFade(lines, grid, track(2));
+    expect(lines[0]![0]!.length).toBe(44);
   });
 });

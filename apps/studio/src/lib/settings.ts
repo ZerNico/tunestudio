@@ -40,6 +40,8 @@ export const VideoSettings = Schema.Struct({
 export const NewProjectSettings = Schema.Struct({
   /** The language the last new project was sung in (ISO 639-1), offered first when YouTube doesn't say. */
   language: Schema.NullOr(Schema.String),
+  /** Whether the last new project kept its made chart's golden notes, offered again on the Chart stage. */
+  goldenNotes: Schema.Boolean,
 });
 
 /**
@@ -58,9 +60,24 @@ export const GameSettings = Schema.Struct({
   }),
 });
 
+/**
+ * The UltraStar format version exported songs are written in: the newest, v1 as published, or the unversioned
+ * format older editors and games read (no `#VERSION`, the audio as `#MP3` only).
+ */
+export const EXPORT_FORMATS = ["1.2.0", "1.0.0", "unversioned"] as const;
+
+/** What new projects start with, and how songs are exported. */
+export const ChartSettings = Schema.Struct({
+  /** The `#CREATOR` new projects start with ("" for none). */
+  creator: Schema.String,
+  /** The format "Export for games" and Try in game write (USDB's export follows USDB). */
+  exportFormat: Schema.Literals(EXPORT_FORMATS),
+});
+
 export const Settings = Schema.Struct({
   audio: AudioSettings,
   video: VideoSettings,
+  chart: ChartSettings,
   newProject: NewProjectSettings,
   games: GameSettings,
 });
@@ -68,6 +85,7 @@ export type Settings = typeof Settings.Type;
 export type AudioFormat = Settings["audio"]["format"];
 export type AudioNormalization = Settings["audio"]["normalization"];
 export type VideoFormat = Settings["video"]["format"];
+export type ExportFormat = Settings["chart"]["exportFormat"];
 
 /** Whether downloaded audio is encoded at the bitrate set: MP3 and Ogg always, M4A and Opus only to normalize it. */
 export function encodesAudio(audio: Settings["audio"]): boolean {
@@ -78,7 +96,8 @@ export function encodesAudio(audio: Settings["audio"]): boolean {
 export const DEFAULT_SETTINGS: Settings = {
   audio: { format: "m4a", bitrate: 256, normalization: "off" },
   video: { download: true, format: "mp4", maxResolution: 1080, maxFps: 60 },
-  newProject: { language: null },
+  chart: { creator: "", exportFormat: "1.2.0" },
+  newProject: { language: null, goldenNotes: true },
   games: { last: null, paths: { "tune-perfect": null, usdx: null, vocaluxe: null, performous: null } },
 };
 
@@ -119,7 +138,14 @@ export function settingsFrom(stored: unknown): Settings {
       maxResolution: pick("video", "maxResolution", video.maxResolution),
       maxFps: pick("video", "maxFps", video.maxFps),
     },
-    newProject: { language: pick("newProject", "language", NewProjectSettings.fields.language) },
+    chart: {
+      creator: pick("chart", "creator", ChartSettings.fields.creator),
+      exportFormat: pick("chart", "exportFormat", ChartSettings.fields.exportFormat),
+    },
+    newProject: {
+      language: pick("newProject", "language", NewProjectSettings.fields.language),
+      goldenNotes: pick("newProject", "goldenNotes", NewProjectSettings.fields.goldenNotes),
+    },
     games: {
       last: pick("games", "last", GameSettings.fields.last),
       paths: {
@@ -144,6 +170,12 @@ export const AUDIO_NORMALIZATION_LABELS: Record<AudioNormalization, string> = {
   off: "Off",
   replaygain: "ReplayGain tags",
   rewrite: "Normalize the audio",
+};
+
+export const EXPORT_FORMAT_LABELS: Record<ExportFormat, string> = {
+  "1.2.0": "1.2.0 (newest)",
+  "1.0.0": "1.0.0",
+  unversioned: "Unversioned (older editors)",
 };
 
 export const VIDEO_FORMAT_LABELS: Record<VideoFormat, string> = {

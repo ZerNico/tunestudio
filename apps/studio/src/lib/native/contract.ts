@@ -184,6 +184,8 @@ export const DraftChartInput = Schema.Struct({
   draftId: Schema.String,
   /** The lyrics the chart is made from. */
   lines: ProjectLyrics.fields.lines,
+  /** Where they came from: the user's own keep their line breaks and bracketed words. */
+  source: Schema.optional(ProjectLyrics.fields.source),
   /** The language they are sung in (ISO 639-1). */
   language: Schema.String,
 });
@@ -204,10 +206,23 @@ export const DraftProjectInput = Schema.Struct({
    * to make later.
    */
   chart: Schema.Literals(["made", "empty"]),
+  /** Keep the made chart's golden notes (the default); false makes them normal notes. Remembered for next time. */
+  goldenNotes: Schema.optional(Schema.Boolean),
   /** The `.tunestudio` file to write, from `dialogs.chooseProjectLocation`. */
   target: Schema.String,
 });
 export type DraftProjectInput = typeof DraftProjectInput.Type;
+
+const { target: _target, ...draftProjectFields } = DraftProjectInput.fields;
+/** A new project's song exported straight to a song folder for games (in the set format), without keeping a project. */
+export const DraftExportInput = Schema.Struct({
+  ...draftProjectFields,
+  /** Where the song folder goes, from `dialogs.chooseExportFolder`. */
+  folder: Schema.String,
+  /** Replace a song folder of that name already there (else the answer says it exists). */
+  replace: Schema.Boolean,
+});
+export type DraftExportInput = typeof DraftExportInput.Type;
 
 export const ToolInput = Schema.Struct({ tool: ToolName });
 
@@ -479,6 +494,11 @@ export class NativeRpcs extends RpcGroup.make(
   withProgress("drafts.makeChart", DraftChartInput, Progress, MadeChart),
   /** Saves the draft as a new project with the user's choices, reporting progress, and opens it. */
   withProgress("drafts.create", DraftProjectInput, Progress, OpenedProject),
+  /**
+   * Exports the draft as a song folder for games instead of creating a project, reporting progress; the draft is used
+   * up as by `drafts.create`, unless the folder is there and `replace` isn't set.
+   */
+  withProgress("drafts.exportSong", DraftExportInput, Progress, ExportResult),
   /** The project file the OS asked this window to open (`windows.ts`), once; null for none. */
   query("windows.takeOpenRequest", nullable(Schema.String)),
   /** Opens another window, on the start screen. */

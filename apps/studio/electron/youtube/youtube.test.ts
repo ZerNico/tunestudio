@@ -9,7 +9,7 @@ import { Effect, Layer } from "effect";
 import { chartInputsKey } from "../../src/lib/chart-inputs";
 import type { Progress } from "../../src/lib/native/types";
 import { DEFAULT_SETTINGS, type Settings } from "../../src/lib/settings";
-import { createDraftProject, listenToDraft, makeDraftChart } from "../drafts/draft-project";
+import { createDraftProject, exportDraftSong, listenToDraft, makeDraftChart } from "../drafts/draft-project";
 import { projectOverview } from "../project/overview";
 import { sungPitch } from "../project/pitch";
 import { Projects, projectsLayer } from "../project/projects";
@@ -215,9 +215,14 @@ function setup() {
 
 const ytDlpCalls = (calls: Call[]) => calls.filter((call) => call.tool === "yt-dlp").map((call) => call.args);
 
-const settings = (change: { audio?: Partial<Settings["audio"]>; video?: Partial<Settings["video"]> }): Settings => ({
+const settings = (change: {
+  audio?: Partial<Settings["audio"]>;
+  video?: Partial<Settings["video"]>;
+  chart?: Partial<Settings["chart"]>;
+}): Settings => ({
   audio: { ...DEFAULT_SETTINGS.audio, ...change.audio },
   video: { ...DEFAULT_SETTINGS.video, ...change.video },
+  chart: { ...DEFAULT_SETTINGS.chart, ...change.chart },
   newProject: DEFAULT_SETTINGS.newProject,
   games: DEFAULT_SETTINGS.games,
 });
@@ -514,7 +519,9 @@ describe("createDraftProject", () => {
     const downloads = () => fs.readdirSync(os.tmpdir()).filter((name) => name.startsWith("tunestudio-youtube-"));
     const before = downloads();
     return Effect.gen(function* () {
-      yield* AppSettings.use((stored) => stored.set(settings({ video: { download: false } })));
+      yield* AppSettings.use((stored) =>
+        stored.set(settings({ video: { download: false }, chart: { creator: "Lily" } })),
+      );
       const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
       const session = yield* createDraftProject({
         draftId,
@@ -543,6 +550,8 @@ describe("createDraftProject", () => {
         year: 1987,
         genre: "Pop",
         language: ["English"],
+        // The creator set in the settings.
+        creator: "Lily",
       });
       expect(overview.notes).toBe(0);
       expect(overview.lyrics).toEqual({
@@ -598,8 +607,9 @@ describe("makeDraftChart", () => {
 
 describe("createDraftProject with a made chart", () => {
   const lyrics = { source: "user" as const, lines: [{ start: null, text: "We're out walking by the sea" }] };
-  const create = (draftId: string, target: string, language = "en") =>
+  const create = (draftId: string, target: string, language = "en", goldenNotes?: boolean) =>
     createDraftProject({
+      ...(goldenNotes === undefined ? {} : { goldenNotes }),
       draftId,
       artist: "Rick Astley",
       title: "Never Gonna Give You Up",
@@ -634,6 +644,79 @@ describe("createDraftProject with a made chart", () => {
       });
       // Offered first for the next new project.
       expect((yield* AppSettings.use((stored) => stored.get)).newProject.language).toBe("en");
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("keeps the made chart's golden notes unless told not to, and remembers the choice", () => {
+    const { layer, dir } = setup();
+    return Effect.gen(function* () {
+      const golden = () => {
+        const chart = tinyChart();
+        chart.singers[0]!.lines[0]!.notes[1]!.type = "golden" as never;
+        return chart;
+      };
+      const madeFrom = chartInputsKey(lyrics.lines, "en");
+      const goldenIn = (keep: boolean, name: string) =>
+        Effect.gen(function* () {
+          const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
+          yield* Drafts.use((drafts) => drafts.setChart(draftId, { chart: golden(), madeFrom, pitch: PITCH }));
+          const session = yield* create(draftId, path.join(dir, name), "en", keep);
+          const overview = yield* projectOverview(session);
+          yield* Projects.use((projects) => projects.close(session.id));
+          return { notes: overview.notes, golden: overview.goldenNotes };
+        });
+      expect(yield* goldenIn(false, "plain.tunestudio")).toEqual({ notes: 2, golden: 0 });
+      expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(false);
+      expect(yield* goldenIn(true, "golden.tunestudio")).toEqual({ notes: 2, golden: 1 });
+      expect((yield* AppSettings.use((stored) => stored.get)).newProject.goldenNotes).toBe(true);
+    }).pipe(Effect.provide(layer));
+  });
+
+  it.effect("exports the draft as a song folder in the set format, without keeping a project", () => {
+    const { layer, dir } = setup();
+    return Effect.gen(function* () {
+      yield* AppSettings.use((stored) =>
+        stored.set(settings({ video: { download: false }, chart: { exportFormat: "unversioned" } })),
+      );
+      const { draftId } = yield* downloadIntoDraft("dQw4w9WgXcQ");
+      const madeFrom = chartInputsKey(lyrics.lines, "en");
+      yield* Drafts.use((drafts) => drafts.setChart(draftId, { chart: tinyChart(), madeFrom, pitch: PITCH }));
+      const songs = path.join(dir, "songs");
+      fs.mkdirSync(songs);
+      const input = {
+        draftId,
+        artist: "Rick Astley",
+        title: "Never Gonna Give You Up",
+        year: 1987,
+        genre: null,
+        cover: { kind: "none" as const },
+        lyrics,
+        language: "en",
+        chart: "made" as const,
+        folder: songs,
+      };
+      const result = yield* exportDraftSong({ ...input, replace: false });
+      const folder = path.join(songs, "Rick Astley - Never Gonna Give You Up");
+      expect(result).toMatchObject({ status: "exported", folder });
+      const text = fs.readFileSync(path.join(folder, "Rick Astley - Never Gonna Give You Up.txt"), "utf8");
+      // Unversioned, as set: no #VERSION, the audio as #MP3.
+      expect(text).not.toContain("#VERSION");
+      expect(text).toContain("#MP3:Rick Astley - Never Gonna Give You Up.m4a");
+      expect(text).toContain(": ");
+      expect(fs.readdirSync(folder)).toContain("Rick Astley - Never Gonna Give You Up.m4a");
+      // No project is kept.
+      expect(fs.readdirSync(dir).filter((name) => name.endsWith(".tunestudio"))).toEqual([]);
+
+      // Exported again: the folder is there, so it says so and leaves the next draft alone.
+      const next = yield* downloadIntoDraft("dQw4w9WgXcQ");
+      yield* Drafts.use((drafts) => drafts.setChart(next.draftId, { chart: tinyChart(), madeFrom, pitch: PITCH }));
+      expect(yield* exportDraftSong({ ...input, draftId: next.draftId, replace: false })).toEqual({
+        status: "exists",
+        folder,
+      });
+      expect(yield* exportDraftSong({ ...input, draftId: next.draftId, replace: true })).toMatchObject({
+        status: "exported",
+      });
     }).pipe(Effect.provide(layer));
   });
 

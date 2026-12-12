@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { makeChart, type ChartEngines } from "./pipeline";
+import { linesToAlign, makeChart, type ChartEngines } from "./pipeline";
 
 describe("makeChart", () => {
   it("runs no further model once it's cancelled", async () => {
@@ -35,5 +35,19 @@ describe("makeChart", () => {
     };
     await expect(makeChart(input, engines, () => {}, controller.signal)).rejects.toThrow(/abort/i);
     expect(ran).toEqual(["trackPitch"]);
+  });
+});
+
+describe("linesToAlign", () => {
+  const line = (text: string) => ({ text, start: null, end: null });
+
+  it("leaves found lyrics' backing vocals out", () => {
+    const lines = [line("I'll follow you (follow you)"), line("(spoken part)"), line("...")];
+    expect(linesToAlign(lines, false).map((l) => l.text)).toEqual(["I'll follow you"]);
+  });
+
+  it("keeps the user's own lyrics as written, brackets too", () => {
+    const lines = [line("I'll follow you (follow you)"), line("(spoken part)"), line("...")];
+    expect(linesToAlign(lines, true).map((l) => l.text)).toEqual(["I'll follow you (follow you)", "(spoken part)"]);
   });
 });

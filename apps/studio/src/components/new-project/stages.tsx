@@ -1,7 +1,12 @@
 import { createSignal, Show } from "solid-js";
+import FolderOutputIcon from "~icons/lucide/folder-output";
 
+import { ReplaceExportDialog } from "~/components/project/replace-export-dialog";
+import { Button } from "~/components/ui/button";
 import { Note } from "~/components/ui/note";
 import { ProgressBar } from "~/components/ui/progress-bar";
+import { toast } from "~/components/ui/toast";
+import { revealLabel } from "~/lib/desktop";
 import { formatFileSize } from "~/lib/format";
 import { languageName } from "~/lib/languages";
 import { native } from "~/lib/native/client";
@@ -65,7 +70,11 @@ export function chartStage(project: NewProject): Stage {
       setMaking(null);
       try {
         const made = await follow(
-          () => native.drafts.makeChart({ draftId: draft.draftId, lines: lyrics.lines, language }, { signal }),
+          () =>
+            native.drafts.makeChart(
+              { draftId: draft.draftId, lines: lyrics.lines, source: lyrics.source, language },
+              { signal },
+            ),
           signal,
           setMaking,
         );
@@ -91,6 +100,8 @@ export function chartStage(project: NewProject): Stage {
           disabled={making() !== undefined}
           onLanguage={project.setLanguage}
           onMakeChart={project.setMakeChart}
+          goldenNotes={project.goldenNotes()}
+          onGoldenNotes={project.setGoldenNotes}
         />
         <Show when={error()}>
           {(message) => (
@@ -136,7 +147,8 @@ function describeMedia(project: NewProject): string {
 
 /**
  * The last stage: what the project will be made of (Back leads to where each was chosen), and "Create project",
- * which asks where to save and writes the project.
+ * which asks where to save and writes the project. "Export song folder…" writes the song for games (and other
+ * editors) instead, without keeping a project, and closes the dialog.
  */
 export function finishStage(
   project: NewProject,
@@ -144,10 +156,73 @@ export function finishStage(
     /** What the source's own picture is called ("The video's thumbnail"). */
     sourcePicture: string;
     onOpened: (opened: OpenedProject) => void;
+    /** The song was exported instead of made a project: the dialog closes. */
+    onExported: () => void;
   },
 ): Stage {
   const [saving, setSaving] = createSignal<Progress | null | undefined>(undefined);
   const [error, setError] = createSignal<string | null>(null);
+  /** An export's song folder that is there already, asked about before it is replaced. */
+  const [replacing, setReplacing] = createSignal<{ folder: string; existing: string } | null>(null);
+
+  /** What the project is made of, for creating it or exporting it. */
+  const choices = (draftId: string) => ({
+    draftId,
+    artist: project.artist().trim(),
+    title: project.title().trim(),
+    year: project.songSource()?.year ?? project.basis()?.year ?? null,
+    genre: project.songSource()?.genre ?? null,
+    cover: project.coverChoice(),
+    lyrics: project.projectLyrics(),
+    language: project.songLanguage(),
+    chart: project.wantsChart() && project.currentChart() ? ("made" as const) : ("empty" as const),
+    goldenNotes: project.goldenNotes(),
+  });
+
+  /** Exports the song folder into `folder`, replacing one there only with `replace`. */
+  const exportTo = async (folder: string, replace: boolean) => {
+    const draft = project.draft();
+    if (!draft) return;
+    setError(null);
+    setSaving(null);
+    try {
+      const result = await follow(
+        () => native.drafts.exportSong({ ...choices(draft.draftId), folder, replace }),
+        new AbortController().signal,
+        setSaving,
+      );
+      if (!result) return;
+      if (result.status === "exists") {
+        setReplacing({ folder, existing: result.folder });
+        return;
+      }
+      project.markSaved();
+      toast.add({
+        type: "success",
+        title: "Exported for games",
+        description: [result.folder, ...result.warnings].join(" "),
+        actionProps: {
+          children: revealLabel,
+          onClick: () => void native.files.reveal({ path: result.folder }).catch(() => {}),
+        },
+      });
+      options.onExported();
+    } catch (failure) {
+      setError(errorMessage(failure));
+    } finally {
+      setSaving(undefined);
+    }
+  };
+
+  const exportSongFolder = async () => {
+    setError(null);
+    try {
+      const folder = await native.dialogs.chooseExportFolder();
+      if (folder) await exportTo(folder, false);
+    } catch (failure) {
+      setError(errorMessage(failure));
+    }
+  };
   return {
     id: "finish",
     tag: "Finish",
@@ -173,22 +248,7 @@ export function finishStage(
       setSaving(null);
       try {
         const opened = await follow(
-          () =>
-            native.drafts.create(
-              {
-                draftId: draft.draftId,
-                artist: project.artist().trim(),
-                title: project.title().trim(),
-                year: project.songSource()?.year ?? project.basis()?.year ?? null,
-                genre: project.songSource()?.genre ?? null,
-                cover: project.coverChoice(),
-                lyrics: project.projectLyrics(),
-                language: project.songLanguage(),
-                chart: project.wantsChart() && project.currentChart() ? "made" : "empty",
-                target,
-              },
-              { signal },
-            ),
+          () => native.drafts.create({ ...choices(draft.draftId), target }, { signal }),
           signal,
           setSaving,
         );
@@ -237,6 +297,27 @@ export function finishStage(
               </Show>
             </SummaryRow>
           </ul>
+          <div class="flex items-center justify-between gap-3">
+            <span class="text-[11px] text-popover-muted">Only need the song for a game or another editor?</span>
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={saving() !== undefined || project.draft() === null}
+              onClick={() => void exportSongFolder()}
+              data-testid="finish-export"
+            >
+              <FolderOutputIcon />
+              Export song folder…
+            </Button>
+          </div>
+          <ReplaceExportDialog
+            target={replacing()}
+            onCancel={() => setReplacing(null)}
+            onReplace={(folder) => {
+              setReplacing(null);
+              void exportTo(folder, true);
+            }}
+          />
           <Show when={saving() !== undefined}>
             <div class="flex flex-col gap-2" data-testid="finish-progress">
               <span class="text-[11px] text-popover-foreground" aria-live="polite">
