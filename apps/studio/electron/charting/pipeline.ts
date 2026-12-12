@@ -10,7 +10,7 @@ import { beatTimes } from "./beats";
 import { assign } from "./boundary";
 import { codaOnHold, endLinesAtFade, keepNotesApart } from "./charter-style";
 import { markGolden } from "./golden";
-import { fitGrid, makeGrid, roundTempo, startAtFirstNote, toSec, type Grid } from "./grid";
+import { fitGrid, makeGrid, roundTempo, startAtFirstNote, tempoMultiple, toSec, type Grid } from "./grid";
 import {
   gameRequest,
   notesFromGame,
@@ -192,9 +192,15 @@ export async function makeChart(
   if (!first) throw new AlignFailed("None of the lyrics could be found in the vocals.");
 
   onStep("notes", 0);
+  const multiple = fitted ? tempoMultiple(fitted.bpm) : 4;
   const grid =
     input.passage?.grid ??
-    makeGrid(roundTempo(fitted!.bpm, fitted!.t0, 0, track.times.at(-1)!), fitted!.t0, first.start);
+    makeGrid(
+      roundTempo(fitted!.bpm, fitted!.t0, 0, track.times.at(-1)!, multiple),
+      fitted!.t0,
+      first.start,
+      multiple * 4,
+    );
   const songMidi = input.passage?.songMidi;
   const midi = songMidi?.some(Number.isFinite) ? songMidi : track.midi;
   const tuning = tuningOffset(midi);

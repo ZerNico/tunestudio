@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { assign } from "./boundary";
 import { callsOf, goldenSongs, loadGolden } from "./goldens";
-import { fitGrid, makeGrid, roundTempo, startAtFirstNote, toBeat, toSec } from "./grid";
+import { fitGrid, makeGrid, roundTempo, startAtFirstNote, tempoMultiple, toBeat, toSec } from "./grid";
 import { estimateScale, snap, tuningOffset } from "./scale";
 
 interface Track {
@@ -38,6 +38,17 @@ describe("grid and scale", () => {
     expect(roundTempo(119.996, 0, 0, 400) * 4).toBeCloseTo(479.98, 9);
     // Nothing that short fits an hour: the fit stays.
     expect(roundTempo(134.2113, 0, 0, 3600)).toBe(134.2113);
+  });
+
+  it("writes fast songs at 2× their tempo and the rest at 4×", () => {
+    // 146 BPM: a 2× step is 51 ms, fine enough (#BPM 292); 134 BPM's would be 56 ms (#BPM 536).
+    expect(tempoMultiple(146)).toBe(2);
+    expect(tempoMultiple(136.4)).toBe(2);
+    expect(tempoMultiple(134)).toBe(4);
+    expect(tempoMultiple(90)).toBe(4);
+    expect(makeGrid(146, 0, 1, 8).bpm).toBe(292);
+    // Rounding goes by the #BPM written: 146.0123 at 2× is #BPM 292.02, not 292.025.
+    expect(roundTempo(146.0123, 0, 0, 180, 2) * 2).toBeCloseTo(292.02, 9);
   });
 
   it("moves the gap to the first note, keeping every note's time", () => {
